@@ -81,7 +81,7 @@ function drawCastle(now) {
     ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.ellipse(tx, H - 68, 2.5, 5 * fl, 0, 0, Math.PI * 2); ctx.fill();
   }
   if (hit > 0) { ctx.fillStyle = `rgba(248,113,113,${0.5 * hit})`; ctx.fillRect(cx - 120, top - 10, 240, H - top + 10); }   // destello rojo al recibir un golpe
-  for (const [fx, col] of [[cx - 100, "#22d3ee"], [cx + 100, "#f472b6"]]) {  // banderas del equipo
+  for (const [fx, col] of [[cx - 100, "#22d3ee"], [cx + 100, players[1].color]]) {  // banderas del equipo
     ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(fx, top - 10); ctx.lineTo(fx, top - 42); ctx.stroke();
     const wv = Math.sin(now * 5 + fx) * 3;
@@ -102,7 +102,7 @@ function drawCastle(now) {
 
 export const CastleGame = {
   name: "Defended el castillo", emoji: "🏰", hands: "circle",
-  desc: "Cooperativo: proteged juntos el castillo golpeando los meteoritos con las manos. Tocad los ❤ para curarlo. ¡Ideal padre e hijo!",
+  desc: "Cooperativo: proteged juntos el castillo golpeando los meteoritos con las manos. Tocad los ❤ para curarlo. ¡Ideal en familia!",
   tip: "¡Juntos! Golpead los meteoritos · los ❤ curan el castillo",
   reset() { state.castle = { hp: CONFIG.CASTLE_HP, flash: 0 }; state.meteors = []; state.items = []; state.shocks = []; state.spawnTimer = 1.2; state.heartTimer = 12; },
   update(dt, now, spawning) {

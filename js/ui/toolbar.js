@@ -1,7 +1,7 @@
 // Barra de herramientas, botones del menú/fin de ronda y desplegable «Ajustes».
 import { CONFIG } from "../config.js";
 import { $, setStatus } from "../core/dom.js";
-import { isKid, saveSettings, settings, SOLO } from "../core/settings.js";
+import { isKid, p2Color, p2Kind, saveSettings, settings, SOLO } from "../core/settings.js";
 import { players, plist, resetTracking, state } from "../core/state.js";
 import { perf, PERF } from "../core/perf.js";
 import { audioState } from "../core/audio.js";
@@ -23,6 +23,9 @@ export function updateButtons() {
   $("btnKid1").classList.toggle("on", isKid(1));
   $("btnKidM0").classList.toggle("on", isKid(0));
   $("btnKidM1").classList.toggle("on", isKid(1));
+  document.documentElement.style.setProperty("--p2", p2Color());
+  for (const b of $("homeP2").querySelectorAll("button")) b.classList.toggle("on", b.dataset.p2 === p2Kind());
+  $("homeP2").hidden = SOLO();
   $("btnAutoStopTb").hidden = !auto.on;
   for (const b of $("segPlayers").children) b.classList.toggle("on", +b.dataset.n === settings.players);
   $("selPlayers").value = String(settings.players);
@@ -47,6 +50,7 @@ export function calibrate() {
   enterCalib();
 }
 export function toggleTest() { if (state.input === "test") startCameraGame(); else startTestGame(); }
+export function setP2(kind) { settings.p2 = kind; saveSettings(); updateButtons(); }
 // --- 1 / 2 jugadores ---
 export function setPlayers(n) {
   n = n === 1 ? 1 : 2;
@@ -87,6 +91,7 @@ export function initUI() {
   $("btnKid1").onclick = () => toggleKid(1);
   $("btnKidM0").onclick = () => toggleKid(0);
   for (const b of $("segPlayers").children) b.onclick = () => setPlayers(+b.dataset.n);
+  for (const b of $("homeP2").querySelectorAll("button")) b.onclick = () => setP2(b.dataset.p2);
   $("selPlayers").onchange = (e) => { setPlayers(+e.target.value); e.target.blur(); };
   $("selRoundSecs").onchange = (e) => setRoundSecs(e.target.value);
   $("selRoundSecs2").onchange = (e) => { setRoundSecs(e.target.value); e.target.blur(); };

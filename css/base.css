@@ -1,7 +1,7 @@
 /* Variables de color, reset y contenedor principal */
 :root {
   --p1: #22d3ee;          /* Jugador 1: cian   */
-  --p2: #f472b6;          /* Jugador 2: rosa   */
+  --p2: #f472b6;          /* Jugador 2: rosa (niña) o violeta (niño) */
   --bg: #070b18;
   --panel: #10172b;
   --panel-2: #18213b;

@@ -2,7 +2,7 @@ import { CONFIG, H, RS, W } from "../config.js";
 import { clamp, distPointSeg, rand } from "../core/utils.js";
 import { ctx } from "../core/dom.js";
 import { handR, penaltyTxt, sideSlow } from "../core/settings.js";
-import { addScore, plist, prog, reachX, state } from "../core/state.js";
+import { addScore, players, plist, prog, reachX, state } from "../core/state.js";
 import { sfx } from "../core/audio.js";
 import { burst, popup } from "../core/effects.js";
 import { glow, sparkle } from "../render/draw.js";
@@ -13,8 +13,14 @@ const seen = (h, now) => { if (h.visible) h._vis = now; return h.visible || now 
 // =============================================================================
 // 11. JUEGO 3 · REVIENTA GLOBOS
 // =============================================================================
-const BALLOON_COLORS = ["#22d3ee", "#f472b6", "#fbbf24"];   // J1, J2, dorado
-const BALLOON_SPRITES = BALLOON_COLORS.map((col, i) => {
+const balloonColor = (kind) => (kind === 2 ? "#fbbf24" : players[kind].color);   // J1, J2, dorado
+const balloonCache = new Map();
+function balloonSprite(i) {   // se pinta la primera vez de cada color (el de J2 se puede cambiar)
+  const col = balloonColor(i), key = `${i}${col}`;
+  if (!balloonCache.has(key)) balloonCache.set(key, paintBalloon(col, i));
+  return balloonCache.get(key);
+}
+function paintBalloon(col, i) {
   const R = 32, w = Math.ceil((R * 2 + 8) * RS), h = Math.ceil((R * 2.4 + 16) * RS);
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const g = cv.getContext("2d"); g.scale(RS, RS);
@@ -28,7 +34,7 @@ const BALLOON_SPRITES = BALLOON_COLORS.map((col, i) => {
   g.fillStyle = "rgba(255,255,255,0.9)"; g.font = `900 ${R * 0.9}px system-ui, sans-serif`;   // número (no depender sólo del color)
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(i === 2 ? "★" : String(i + 1), cx, cy + 2);
   return { cv, w: w / RS, h: h / RS, ax: cx, ay: cy, R };
-});
+}
 
 function spawnBalloon(pg) {
   const roll = Math.random();
@@ -44,7 +50,7 @@ function spawnBalloon(pg) {
 }
 function popBalloon(b, p) {
   b.dead = true;
-  const col = BALLOON_COLORS[b.kind];
+  const col = balloonColor(b.kind);
   burst(b.x, b.y, col, 18, 320); sfx.pop();
   state.pops.push({ x: b.x, y: b.y, r: b.r, color: col, life: 0.4 });   // anillo + trozos de goma
   for (let i = 0; i < 7 && state.pops.length < 60; i++) {
@@ -91,7 +97,7 @@ export const BalloonGame = {
   draw(now) {
     ctx.lineCap = "round";
     for (const b of state.balloons) {
-      const s = b.r / 32, sp = BALLOON_SPRITES[b.kind], ph = b.t * b.freq + b.phase;
+      const s = b.r / 32, sp = balloonSprite(b.kind), ph = b.t * b.freq + b.phase;
       const tilt = clamp(Math.cos(ph) * b.amp * b.freq / 260, -0.35, 0.35), br = Math.sin(b.t * 5 + b.phase) * 0.025;   // se inclina al balancearse y «respira»
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(tilt); ctx.scale(1 + br, 1 - br);
       if (b.kind === 2) {   // dorado: aura y destellos

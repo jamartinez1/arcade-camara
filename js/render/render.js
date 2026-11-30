@@ -2,7 +2,7 @@
 import { CONFIG, H, LM, RS, SKELETON, W } from "../config.js";
 import { hyp, rand } from "../core/utils.js";
 import { ctx, video } from "../core/dom.js";
-import { handR, isKid, settings, SOLO } from "../core/settings.js";
+import { handR, isKid, p2Color, settings, SOLO } from "../core/settings.js";
 import { players, plist, state } from "../core/state.js";
 import { perf, PERF_ORDER, perfIndex } from "../core/perf.js";
 import { glow, rrect, txt } from "./draw.js";
@@ -108,7 +108,7 @@ function drawBackground() {
   // Zonas de cada jugador (tinte sutil) y línea central — no en solitario
   if (!SOLO()) {
   ctx.fillStyle = "rgba(34,211,238,0.035)"; ctx.fillRect(0, 0, W / 2, H);
-  ctx.fillStyle = "rgba(244,114,182,0.035)"; ctx.fillRect(W / 2, 0, W / 2, H);
+  ctx.fillStyle = `${p2Color()}09`; ctx.fillRect(W / 2, 0, W / 2, H);
   ctx.save();
   ctx.setLineDash([8, 10]); ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(W / 2, 70); ctx.lineTo(W / 2, H); ctx.stroke();
@@ -116,7 +116,7 @@ function drawBackground() {
   if (settings.game !== "carrera" && monitorX() !== 12) {   // (un monitor a la izquierda taparía «ZONA J1»)
     ctx.font = "700 12px system-ui, sans-serif"; ctx.textAlign = "center";
     ctx.fillStyle = "rgba(34,211,238,0.45)"; ctx.fillText("ZONA J1", W / 4, H - 32);
-    ctx.fillStyle = "rgba(244,114,182,0.45)"; ctx.fillText("ZONA J2", (W * 3) / 4, H - 32);
+    ctx.fillStyle = `${p2Color()}73`; ctx.fillText("ZONA J2", (W * 3) / 4, H - 32);
   }
   }
   // Caja de vídeo (detrás de la escena del juego): "band" abajo en el centro, pegada al borde; "monitor" pequeño (ver monitorX)

@@ -1,7 +1,7 @@
 import { CONFIG, H, RS, W } from "../config.js";
 import { clamp, hyp, rand } from "../core/utils.js";
 import { ctx } from "../core/dom.js";
-import { isKid, SOLO } from "../core/settings.js";
+import { isKid, P2_BALLS, p2Kind, SOLO } from "../core/settings.js";
 import { players, reachOf, state } from "../core/state.js";
 import { sfx } from "../core/audio.js";
 import { burst, popup } from "../core/effects.js";
@@ -55,7 +55,7 @@ const PIN_SPRITE = (() => {
   g.fillStyle = gr; g.fillRect(0, 0, w, h); g.restore();
   return { cv, w, h };
 })();
-const BOWL_BALLS = ["#0e7490", "#be185d"].map((col) => makeRoundSprite(30, (g, c, r, size) => {
+const BOWL_BALLS = ["#0e7490", P2_BALLS.nina, P2_BALLS.nino].map((col) => makeRoundSprite(30, (g, c, r, size) => {
   g.fillStyle = col; g.fillRect(0, 0, size, size);
   g.strokeStyle = "rgba(255,255,255,0.18)"; g.lineWidth = r * 0.15;   // vetas
   g.beginPath(); g.arc(c + r * 0.6, c + r * 0.6, r * 0.9, 3.3, 4.9); g.stroke();
@@ -248,7 +248,7 @@ function drawPin(p) {
 function drawBowlBall(x, d, roll, id) {
   const q = laneProj(x, d), r = BALL_R * PX_PER_M * q.s;
   groundShadow(q.x + r * 0.15, q.y, r * 1.05, r * 0.3, 0.35);
-  drawRound(BOWL_BALLS[id], q.x, q.y - r, roll, r / 30);
+  drawRound(BOWL_BALLS[id && p2Kind() === "nino" ? 2 : id], q.x, q.y - r, roll, r / 30);
   ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.ellipse(q.x - r * 0.35, q.y - r * 1.4, r * 0.25, r * 0.14, -0.6, 0, Math.PI * 2); ctx.fill();   // brillo
 }
 function drawBowlTable(p, x0, y0, active) {

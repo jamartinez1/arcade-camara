@@ -1,7 +1,7 @@
 // Estado general de la partida y de los jugadores.
 import { CONFIG, H, W } from "../config.js";
 import { clamp, rand } from "./utils.js";
-import { isKid, SOLO } from "./settings.js";
+import { isKid, p2Color, SOLO } from "./settings.js";
 import { OneEuro } from "./one-euro.js";
 
 export const plist = () => (SOLO() ? [players[0]] : players);   // jugadores que juegan
@@ -34,7 +34,8 @@ function makeHand() {
 }
 function makePlayer(id) {
   return {
-    id, name: `Jugador ${id + 1}`, color: id === 0 ? "#22d3ee" : "#f472b6",
+    id, name: `Jugador ${id + 1}`,
+    get color() { return id === 0 ? "#22d3ee" : p2Color(); },
     hands: [makeHand(), makeHand()],     // [mano izquierda, mano derecha] del jugador
     landmarks: null, center: null, lastSeen: -99, active: false,
     holding: null, score: 0,
