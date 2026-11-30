@@ -36,20 +36,32 @@ export async function openPhoneOverlay() {
   $("phoneWarn").hidden = !(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:");
   try {
     await Promise.all([loadScript(PEERJS_URL), loadScript(QR_URL)]);
-    if (!phone.peer || phone.peer.destroyed) await createHostPeer();
+    await ensureHost();
     drawQR(phoneUrl(phone.code));
     $("phoneUrl").textContent = phoneUrl(phone.code); $("phoneCode").textContent = phone.code;
     st.textContent = phone.remote ? "📱 Móvil conectado. Puedes escanear con otro móvil para cambiar." : "Esperando al móvil… escanea el código";
   } catch (e) { console.error(e); st.textContent = "No se pudo preparar la conexión: " + (e.type || e.message || e); }
 }
+// El código se recuerda en este navegador: al recargar el PC, el móvil que ya estaba vinculado vuelve a conectar solo
+const CODE_KEY = "arcadeCamara.phoneCode";
+const savedCode = () => { try { return localStorage.getItem(CODE_KEY); } catch { return null; } };
+let hostPromise = null;
+function ensureHost() {
+  if (phone.peer && !phone.peer.destroyed) return Promise.resolve(phone.peer);
+  hostPromise ||= createHostPeer().finally(() => { hostPromise = null; });
+  return hostPromise;
+}
 function createHostPeer() {
   return new Promise((resolve, reject) => {
+    const saved = savedCode();
     const tryCode = (attempt) => {
-      const code = makeCode(), peer = new Peer("arcade-" + code, { debug: 0 });
-      peer.on("open", () => { phone.peer = peer; phone.code = code; resolve(peer); });
+      // tras recargar, el servidor puede tardar unos segundos en soltar el código anterior: se insiste antes de cambiarlo
+      const reuse = saved && attempt < 6, code = reuse ? saved : makeCode(), peer = new Peer("arcade-" + code, { debug: 0 });
+      peer.on("open", () => { phone.peer = peer; phone.code = code; try { localStorage.setItem(CODE_KEY, code); } catch {} resolve(peer); });
       peer.on("error", (err) => {
-        if (err.type === "unavailable-id" && attempt < 4) { peer.destroy(); tryCode(attempt + 1); return; }
-        if (phone.peer !== peer) reject(err); else setStatus("Móvil: " + (err.type || err), "err");
+        if (phone.peer === peer) { setStatus("Móvil: " + (err.type || err), "err"); return; }
+        if (err.type === "unavailable-id" && attempt < 10) { peer.destroy(); setTimeout(() => tryCode(attempt + 1), reuse ? 1500 : 0); return; }
+        reject(err);
       });
       peer.on("call", (call) => {
         call.answer();   // el PC sólo recibe vídeo
@@ -70,6 +82,7 @@ function drawQR(text) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect((c + 1) * cell, (r + 1) * cell, cell, cell);
 }
 function useRemoteStream(remote, call) {
+  if (phone.call === call && cam.stream === remote) return;
   if (phone.call && phone.call !== call) { try { phone.call.close(); } catch {} }
   phone.call = call; phone.remote = true;
   stopCamera();
@@ -91,7 +104,7 @@ function useRemoteStream(remote, call) {
 function phoneLost() {
   if (!phone.remote) return;
   phone.remote = false; phone.call = null; cam.camReady = false; updateButtons();
-  setStatus("Se perdió la conexión con el móvil. Vuelve a pulsar «Activar cámara» en el móvil.", "err");
+  setStatus("Se perdió la conexión con el móvil. El móvil intentará reconectar solo.", "err");
   if (state.input === "camera") openPhoneOverlay();
 }
 
@@ -99,4 +112,7 @@ export function initPhoneUI() {
   $("btnPhone").onclick = openPhoneOverlay;
   $("btnMenuPhone").onclick = openPhoneOverlay;
   $("btnPhoneClose").onclick = () => { $("phoneOverlay").hidden = true; if (state.mode === "menu") $("menu").hidden = false; };
+  if (senderCode) return;
+  window.addEventListener("pagehide", () => phone.peer?.destroy());   // libera el código para la siguiente carga
+  if (savedCode()) loadScript(PEERJS_URL).then(ensureHost).catch((e) => console.warn("Móvil: no se pudo reabrir la conexión", e));
 }

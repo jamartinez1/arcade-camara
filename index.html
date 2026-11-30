@@ -106,7 +106,7 @@
       <div id="phoneOverlay" class="overlay" hidden>
         <div class="card">
           <h2>📱 Usa un móvil como cámara</h2>
-          <p>Escanea este código con la cámara del móvil (o abre la dirección) y pulsa <b>Activar cámara</b>. El vídeo llegará aquí por Wi-Fi.</p>
+          <p>Escanea este código con la cámara del móvil (o abre la dirección) y pulsa <b>Iniciar</b>. El vídeo llegará aquí por Wi-Fi.</p>
           <p id="phoneWarn" class="err-msg" hidden>Estás en <b>localhost</b>: el móvil no podrá abrir esta dirección. Publica el juego (GitHub Pages u otro https) para usar esta función.</p>
           <div class="row" style="align-items:center;gap:24px">
             <canvas id="phoneQR" width="236" height="236"></canvas>
@@ -220,17 +220,12 @@
 </div>
 <!-- Página que ve el MÓVIL cuando escanea el QR (misma URL + #cam=CÓDIGO) -->
 <div id="sender" hidden>
-  <h2>📱 Cámara para Arcade Cámara</h2>
-  <p>Código del juego: <b id="sCode" class="phone-code" style="font-size:20px"></b></p>
-  <div id="sRotate" hidden>🔄 Gira el móvil en horizontal antes de activar la cámara</div>
-  <button id="sStart" class="big primary">🎥 Activar cámara</button>
   <video id="sVideo" playsinline muted autoplay></video>
-  <div id="sStatus">Pulsa «Activar cámara» y acepta el permiso.</div>
-  <div class="row"><button id="sFlip">🔁 Cámara frontal / trasera</button>
-    <label class="opt">Lente <select id="sCam" style="max-width:240px"><option value="">(automática)</option></select></label></div>
-  <p id="sLensHint" style="font-size:12px"></p>
-  <p>Coloca el móvil apoyado y quieto, enfocando a los jugadores de cuerpo entero. Mantén esta página abierta y la pantalla encendida.</p>
-  <div></div>
+  <div id="sStatus">Pulsa «Iniciar» y acepta el permiso.</div>
+  <div class="s-buttons">
+    <button id="sStart" class="big primary">▶ Iniciar</button>
+    <button id="sFlip" class="big">🔄 Cambiar cámara</button>
+  </div>
 </div>
 
 <script type="module" src="js/main.js"></script>
