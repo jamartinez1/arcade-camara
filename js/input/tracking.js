@@ -148,7 +148,7 @@ export function processPoses(poses, now) {
       if (x < -150 || x > W + 150 || y < -150 || y > H + 150) return;
       const h = p.hands[k];
       h.poseX = x; h.poseY = y;   // estimación del pose (para aprender el desfase respecto a la palma)
-      if (now - h.fingersSeen < 0.3 && h.visible) { h.tdx = dx; h.tdy = dy; h.seen = now; return; }   // manda el modelo de manos
+      if (now - h.fingersSeen < CONFIG.FINGERS_LEAD && h.visible) { h.tdx = dx; h.tdy = dy; h.seen = now; return; }   // manda el modelo de manos
       // sin dedos: se aplica el último desfase muñeca→palma (se desvanece en 1 s) → sin salto al cambiar de fuente
       const f = Math.max(0, 1 - (now - h.fingersSeen) / 1.0);
       setHandTarget(h, clamp(x + (h.offX || 0) * f, 0, W), clamp(y + (h.offY || 0) * f, 0, H), now, dx, dy);
@@ -232,7 +232,7 @@ export function setHandTarget(h, x, y, now, dx, dy) {
   // velocidad del objetivo (px/s, suavizada): permite predecir la posición entre detecciones (≈30/s) y compensar el retardo
   const dt = now - h.seen;
   if (h.visible && dt > 0.008 && dt < 0.25) {
-    const k = 0.45, vx = (x - h.tx) / dt, vy = (y - h.ty) / dt;
+    const k = CONFIG.VEL_GAIN, vx = (x - h.tx) / dt, vy = (y - h.ty) / dt;
     h.tvx += (clamp(vx, -3000, 3000) - h.tvx) * k; h.tvy += (clamp(vy, -3000, 3000) - h.tvy) * k;
   } else { h.tvx = 0; h.tvy = 0; }
   h.tx = x; h.ty = y; h.seen = now; h.visible = true;

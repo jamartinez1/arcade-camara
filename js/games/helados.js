@@ -160,7 +160,13 @@ function updCursors(p, S, L, dt) {
     S.cur[1].vis = false; S.cur[1].on = false;
     return;
   }
-  const fingers = fingersAvail(p), ph = fingers ? null : pointHand(p);   // sin dedos sólo cuenta la mano más alta
+  const fingers = fingersAvail(p);
+  let ph = null;
+  if (!fingers) {   // sin dedos cuenta una mano: la que lleva algo; si no, la más alta (con margen para no alternar)
+    const k = S.cur.findIndex((c) => c.hold !== null), hi = pointHand(p), prev = p.hands[S.ph];
+    ph = k >= 0 ? p.hands[k] : prev?.visible && hi && prev.y - hi.y < 50 ? prev : hi;
+    S.ph = p.hands.indexOf(ph);
+  }
   p.hands.forEach((h, k) => {
     const c = S.cur[k]; c.h = h;
     if (!h.visible || (!fingers && h !== ph)) { trackCur(c, c.x, c.y, false, !fingers && h.visible ? false : true, dt); return; }

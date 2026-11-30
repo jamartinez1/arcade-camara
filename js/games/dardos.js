@@ -31,11 +31,12 @@ export const DartGame = {
     if (T.phase === "done") return;
     const p = players[T.cur], kid = isKid(p.id);
     T.t += dt; for (const q of S.hits) q.t += dt; S.hits = S.hits.filter((q) => q.t < 0.6);
-    if (T.phase === "ready") { if (T.t > 0.6) { T.phase = "aim"; T.t = 0; S.hold = 0; } return; }
+    if (T.phase === "ready") { S.pinch = false; S.ungrab = 0; if (T.t > 0.6) { T.phase = "aim"; T.t = 0; S.hold = 0; } return; }
     if (T.phase === "aim") {
       checkAbsent(T, dt);
       if (T.phase !== "aim") { S.darts = []; S.left = 3; return; }
-      let h = pointHand(p);
+      if (S.pinch && !S.pinchHand?.visible) { S.pinch = false; S.ungrab = 0; S.hold = 0; }   // mano perdida = se cancela, no se lanza
+      let h = S.pinch ? S.pinchHand : pointHand(p);
       if (h) { S.lost = 0; S.lastH = h; }
       else { S.lost += dt; if (S.lost < 0.25 && S.lastH) h = S.lastH; else { S.hold = 0; S.vh = []; return; } }   // tolera parpadeos
       // velocidad suavizada (media de los últimos 6 frames) para medir si la mano está quieta
@@ -46,8 +47,8 @@ export const DartGame = {
       const k = S.aimInit ? 0.4 : 1; S.aimInit = true;   // suaviza el puntero (menos temblor de la cámara)
       S.aim.x += (m.x + Math.sin(now * 2.1) * A - S.aim.x) * k; S.aim.y += (m.y + Math.cos(now * 1.7) * A - S.aim.y) * k;
       const dartThrow = () => { S.fly = { x: S.aim.x, y: S.aim.y, t: 0 }; S.hold = 0; S.pinch = false; S.ungrab = 0; T.phase = "fly"; T.t = 0; sfx.throw(); };
-      if (h.grab) { S.pinch = true; S.ungrab = 0; S.hold = 0; return; }   // pinza: sujeta el dardo
-      if (S.pinch) { S.ungrab += dt; if (S.ungrab > 0.07 || !h.visible) dartThrow(); return; }   // abrir la mano (sostenido ~4 frames) = lanzar
+      if (h.grab) { S.pinch = true; S.pinchHand = h; S.ungrab = 0; S.hold = 0; return; }   // pinza: sujeta el dardo
+      if (S.pinch) { S.ungrab += dt; if (S.ungrab > 0.07) dartThrow(); return; }   // abrir la mano (sostenido ~4 frames) = lanzar
       if (sp < 70) S.hold += dt; else S.hold = Math.max(0, S.hold - dt * 2);
       if (S.hold >= (kid ? 0.7 : 0.9)) dartThrow();
       return;

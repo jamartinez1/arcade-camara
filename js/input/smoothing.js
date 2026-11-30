@@ -1,5 +1,5 @@
 // Suavizado de las manos a 60 FPS entre detecciones y estado de «coger».
-import { CONFIG } from "../config.js";
+import { CONFIG, W } from "../config.js";
 import { clamp, hyp } from "../core/utils.js";
 import { SOLO } from "../core/settings.js";
 import { players, state } from "../core/state.js";
@@ -25,9 +25,13 @@ export function updatePlayers(dt, now) {
       h.px = h.x; h.py = h.y;
       if (!h.visible) { h.vx = h.vy = 0; continue; }
       // predicción: entre detecciones se adelanta el objetivo según su velocidad (compensa el retardo de la IA)
-      const stale = now - h.seen, lead = stale < 0.12 ? Math.min(0.025 + stale, 0.06) : 0;
-      const dx = h.tx + clamp(h.tvx * lead, -25, 25) - h.x, dy = h.ty + clamp(h.tvy * lead, -25, 25) - h.y, d = hyp(dx, dy);
-      if (d > 1.2) {   // lerp adaptativo: suave si casi quieto, rápido si hay movimiento grande
+      // Casi quieta no se predice; si faltan detecciones el adelanto se desvanece (sin saltos hacia atrás).
+      const stale = now - h.seen, speed = hyp(h.tvx, h.tvy);
+      const moving = clamp((speed - CONFIG.PREDICT_MIN_V) / 250, 0, 1), fresh = clamp((0.25 - stale) / 0.1, 0, 1);
+      const lead = Math.min(CONFIG.PREDICT_LEAD + stale, CONFIG.PREDICT_LEAD_MAX) * moving * fresh;
+      const k = speed * lead > CONFIG.PREDICT_MAX ? CONFIG.PREDICT_MAX / (speed * lead) : 1;
+      const dx = clamp(h.tx + h.tvx * lead * k, 0, W) - h.x, dy = h.ty + h.tvy * lead * k - h.y, d = hyp(dx, dy);
+      if (d > 0.6) {   // lerp adaptativo: suave si casi quieto, rápido si hay movimiento grande
         const a = 1 - Math.exp(-CONFIG.SMOOTH_RATE * (1 + Math.min(d / 70, 2.5)) * dt);
         h.x += dx * a; h.y += dy * a;
       }

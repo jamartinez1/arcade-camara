@@ -5,7 +5,7 @@ import { saveSettings, settings } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { perf } from "../core/perf.js";
 import { processHands, processPoses } from "./tracking.js";
-import { enterCalib } from "../core/flow.js";
+import { enterCalib, showMenu } from "../core/flow.js";
 import { updateButtons } from "../ui/toolbar.js";
 import { phone } from "./phone.js";
 
@@ -14,7 +14,7 @@ import { phone } from "./phone.js";
 // =============================================================================
 // Estado de la cámara y de los modelos que leen o cambian otros módulos (render, interfaz, móvil como cámara)
 export const cam = { landmarker: null, modelVariant: null, delegateUsed: "", handLm: null, stream: null, camReady: false, lastVideoTime: -1 };
-let modelPromise = null;
+let modelPromise = null, loadSeq = 0, inferFails = 0;
 let handPromise = null, handFailed = false;
 let visionP = null, filesetP = null;
 let videoFrames = 0, handPending = false, lastTsHand = 0;
@@ -24,15 +24,15 @@ const inferCtx = inferCanvas.getContext("2d");
 
 export function loadModel() {
   if (modelPromise && cam.modelVariant === settings.model) return modelPromise;
-  const variant = settings.model;
+  const variant = settings.model, seq = ++loadSeq;
   cam.modelVariant = variant;
   const old = cam.landmarker; cam.landmarker = null;
   if (old) { try { old.close(); } catch {} }
   modelPromise = (async () => {
     setStatus(`Cargando modelo de IA (Pose ${variant === "full" ? "Full" : "Lite"})…`, "busy");
-    visionP = visionP || import(TASKS_URL);              // import dinámico: si falla, el modo prueba sigue funcionando
+    visionP = visionP || import(TASKS_URL).catch((e) => { visionP = null; throw e; });   // import dinámico: si falla, el modo prueba sigue funcionando
     const vision = await visionP;
-    filesetP = filesetP || vision.FilesetResolver.forVisionTasks(WASM_URL);
+    filesetP = filesetP || vision.FilesetResolver.forVisionTasks(WASM_URL).catch((e) => { filesetP = null; throw e; });
     const fileset = await filesetP;
     const options = (delegate) => ({
       baseOptions: { modelAssetPath: MODEL_URLS[variant], delegate },
@@ -45,17 +45,20 @@ export function loadModel() {
       outputSegmentationMasks: false,
     });
     let lm;
-    try { lm = await vision.PoseLandmarker.createFromOptions(fileset, options("GPU")); cam.delegateUsed = "GPU"; }
+    try {
+      if (cam.forceCPU) throw new Error("CPU forzada tras fallos de la GPU");
+      lm = await vision.PoseLandmarker.createFromOptions(fileset, options("GPU")); cam.delegateUsed = "GPU";
+    }
     catch (e) {
       console.warn("GPU no disponible, usando CPU:", e);
       lm = await vision.PoseLandmarker.createFromOptions(fileset, options("CPU")); cam.delegateUsed = "CPU";
     }
-    if (cam.modelVariant !== variant) { lm.close(); return cam.landmarker; }   // se pidió otro modelo mientras cargaba
+    if (seq !== loadSeq) { lm.close(); return modelPromise; }   // se pidió otro modelo mientras cargaba
     cam.landmarker = lm;
     if (state.input !== "test") setStatus(cam.camReady ? `Modelo ${variant} listo · IA ${cam.delegateUsed}` : `Modelo listo (${cam.delegateUsed}). Elige juego y pulsa “Jugar con cámara”.`, "ok");
     if (perf().hands > 0) loadHandModel();   // dedos en segundo plano (no bloquea el juego)
     return cam.landmarker;
-  })().catch((e) => { modelPromise = null; cam.modelVariant = null; throw e; });
+  })().catch((e) => { if (seq === loadSeq) { modelPromise = null; cam.modelVariant = null; } throw e; });
   return modelPromise;
 }
 // Modelo de manos (21 puntos por mano, hasta 4 manos): da los dedos → pinza, puño, señalar
@@ -76,7 +79,10 @@ export function loadHandModel() {
   return handPromise;
 }
 
-export async function startCamera(deviceId) {
+// Las aperturas van en fila: dos pulsaciones seguidas no dejan una cámara abierta sin dueño
+let opening = Promise.resolve();
+export function startCamera(deviceId) { return (opening = opening.catch(() => {}).then(() => openCamera(deviceId))); }
+async function openCamera(deviceId) {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("Este navegador no permite la cámara aquí. Ábrelo desde http://localhost o https://");
   }
@@ -105,6 +111,13 @@ export async function startCamera(deviceId) {
   await video.play();
   cam.camReady = true; cam.lastVideoTime = -1; phone.remote = false; updateButtons();
   const track = cam.stream.getVideoTracks()[0];
+  track.addEventListener("ended", () => {   // cámara desenchufada (parar nosotros la pista no dispara "ended")
+    if (cam.stream?.getVideoTracks()[0] !== track) return;
+    stopCamera(); updateButtons();
+    const msg = "Se desconectó la cámara. Conéctala y pulsa «Jugar con cámara».";
+    setStatus(msg, "err");
+    if (state.input === "camera" && state.mode !== "menu") showMenu(msg);
+  });
   try {   // si la cámara permite zoom, al mínimo (campo de visión más amplio)
     const caps = track.getCapabilities?.() || {};
     if (caps.zoom && caps.zoom.min !== undefined) await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
@@ -170,9 +183,6 @@ export function initCamera() {
   navigator.mediaDevices?.addEventListener?.("devicechange", () => {
     const cur = cam.stream?.getVideoTracks()[0];
     listCameras(cur?.getSettings?.().deviceId || settings.camId).catch(() => {});
-    if (cur && cur.readyState === "ended" && state.input === "camera") {
-      setStatus("Se desconectó la cámara. Elige otra o pulsa “Jugar con cámara”.", "err");
-    }
   });}
 
 
@@ -198,11 +208,21 @@ export function runInference(tms) {
     if (inferCanvas.width !== iw || inferCanvas.height !== ih) { inferCanvas.width = iw; inferCanvas.height = ih; }
     inferCtx.drawImage(video, 0, 0, iw, ih);
     const res = cam.landmarker.detectForVideo(inferCanvas, ts);
+    inferFails = 0;
     processPoses(res.landmarks || [], tms / 1000);
     state.infers++;
     videoFrames++;
     if (P.hands > 0) { if (!cam.handLm) loadHandModel(); else if (videoFrames % P.hands === 0) handPending = true; }
-  } catch (e) { console.error("Error de inferencia:", e); }
+  } catch (e) { console.error("Error de inferencia:", e); if (++inferFails === 30) recoverModel(); }
+}
+
+// La GPU ha dejado de responder (suspensión, driver…): se recargan los modelos en CPU
+function recoverModel() {
+  cam.forceCPU = true; modelPromise = null; inferFails = 0;
+  try { cam.handLm?.close(); } catch {}
+  cam.handLm = null; handPromise = null; handFailed = false; handPending = false;
+  setStatus("La IA falló; reiniciando en CPU…", "warn");
+  loadModel().catch((e) => setStatus(`No se pudo reiniciar la IA: ${e.message || e}`, "err"));
 }
 
 // Mapeo "contain": se ve el frame COMPLETO de la cámara (mismo mapeo que el fondo, en espejo)

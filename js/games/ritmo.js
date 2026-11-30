@@ -92,7 +92,10 @@ export const RhythmGame = {
     for (const p of plist()) p.gs.body = updateBase(p, dt);
     if (!spawning) return;
     if (S.start < 0) S.start = now;
+    else if (now - S.last > 0.25) S.start += now - S.last - dt;   // pausa o pestaña oculta: la canción no salta
+    S.last = now;
     const songT = now - S.start; S.songT = songT;
+    if (state.mode === "playing") state.roundLeft = Math.max(0.001, CONFIG.ROUND_SECONDS - songT);   // la ronda dura lo que la canción
     if (audioState.muted) S.step = Math.ceil(songT / RHY_16);
     else while (S.step * RHY_16 < songT + 0.12) { const at = S.step * RHY_16 - songT; if (at > -0.03) playStep(S.step, Math.max(0, at)); S.step++; }
     for (const p of plist()) {
@@ -117,6 +120,11 @@ export const RhythmGame = {
         if (n.k === "L" || n.k === "R") { const tg = noteTarget(p.id, n), R = 30 + handR(p); ok = P.seg.some((g) => distSeg(tg.x, tg.y, g) < R); }
         else ok = n.k === "duck" ? now < P.duckL : now < P.upL;
         if (state.input === "camera" && !p.active) ok = false;
+        const pw = perfWin * (n.k === "L" || n.k === "R" ? 1 : 1.8);
+        if (d < -pw) {
+          if (ok) { n.early = true; continue; }   // la mano ya está ahí: se puntúa al llegar el pulso
+          if (n.early) ok = !(state.input === "camera" && !p.active);   // tocó antes y se fue: «bien»
+        }
         if (ok) {
           const perfect = Math.abs(d) < perfWin * (n.k === "L" || n.k === "R" ? 1 : 1.8);
           n.res = "hit"; P.streak++; P.best = Math.max(P.best, P.streak); P.mult = 1 + Math.min(3, Math.floor(P.streak / 8));
@@ -142,7 +150,7 @@ export const RhythmGame = {
     const S = state.rhy, songT = S.start < 0 ? 0 : S.songT;
     const pulse = Math.exp(-((songT % RHY_BEAT) / 0.12));
     ctx.fillStyle = "rgba(12,0,30,0.4)"; ctx.fillRect(0, 0, W, H);
-    vgrad(0, 70, W, H - 70, "rgba(90,20,140,0)", `rgba(110,30,160,${0.28 + pulse * 0.12})`);   // fondo con profundidad que late al compás
+    vgrad(0, 70, W, H - 70, "rgba(90,20,140,0)", `rgba(110,30,160,${(Math.round((0.28 + pulse * 0.12) * 50) / 50).toFixed(2)})`);   // fondo con profundidad que late al compás
     if (!state.lowFx) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.05 + pulse * 0.12; ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.ellipse(W / 2, 112, 300 + pulse * 40, 70, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     for (const p of plist()) {
       const id = p.id, P = S.pl[id], cx = homeX(id), vp = { x: cx, y: 115 }, fever = P.feverT > 0, col = fever ? "#f0abfc" : p.color;

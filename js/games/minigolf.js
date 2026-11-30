@@ -68,7 +68,7 @@ export const GolfGame = {
     S.t += dt;
     const p = players[S.cur], b = S.balls[S.cur], kid = isKid(p.id), cupR = kid ? 18 : 12;
     for (const q of S.balls) if (q.sink > 0) q.sink = Math.max(0, q.sink - dt);
-    if (S.phase === "ready") { if (S.t > 0.6) { S.phase = "aim"; S.t = 0; S.hold = 0; } return; }
+    if (S.phase === "ready") { S.pinch = false; S.ungrab = 0; if (S.t > 0.6) { S.phase = "aim"; S.t = 0; S.hold = 0; } return; }
     if (S.phase === "aim") {
       if (state.input === "camera" && !p.active && players[1 - p.id].active) {   // jugador ausente: abandona el hoyo
         S.absent += dt;
@@ -76,7 +76,8 @@ export const GolfGame = {
         return;
       }
       S.absent = 0;
-      let h = pointHand(p);
+      if (S.pinch && !S.pinchHand?.visible) { S.pinch = false; S.ungrab = 0; S.hold = 0; }   // mano perdida = se cancela, no se lanza
+      let h = S.pinch ? S.pinchHand : pointHand(p);
       if (h) { S.lost = 0; S.lastH = h; }
       else { S.lost += dt; if (S.lost < 0.25 && S.lastH) h = S.lastH; else { S.hold = 0; S.vh = []; return; } }   // tolera parpadeos
       if (h.visible) { S.vh.push(hyp(h.vx, h.vy)); if (S.vh.length > 6) S.vh.shift(); }
@@ -89,8 +90,8 @@ export const GolfGame = {
         b.vx = (dx / d) * power * 700; b.vy = (dy / d) * power * 700; b.strokes++;
         S.phase = "roll"; S.t = 0; S.hold = 0; S.pinch = false; S.ungrab = 0; S.trail = []; sfx.hit(1);
       };
-      if (h.grab) { S.pinch = true; S.ungrab = 0; S.hold = 0; return; }   // mano cerrada = sujetas el palo
-      if (S.pinch) { S.ungrab += dt; if (S.ungrab > 0.07 || !h.visible) strike(); return; }   // abrir (sostenido ~4 frames) = golpe
+      if (h.grab) { S.pinch = true; S.pinchHand = h; S.ungrab = 0; S.hold = 0; return; }   // mano cerrada = sujetas el palo
+      if (S.pinch) { S.ungrab += dt; if (S.ungrab > 0.07) strike(); return; }   // abrir (sostenido ~4 frames) = golpe
       if (sp < 70) S.hold += dt; else S.hold = Math.max(0, S.hold - dt * 2);
       if (S.hold >= (kid ? 0.7 : 1.0)) strike();
       return;

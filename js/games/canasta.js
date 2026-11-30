@@ -62,6 +62,8 @@ export const BasketGame = {
         return;
       }
       let rel = false, vx = b.vx, vy = b.vy;
+      b.holdT = (b.holdT || 0) + dt;
+      if (b.holdT > 5) rel = true;   // nadie se queda atascado con el balón
       // Velocidad suavizada: media de los últimos frames de la(s) mano(s) que sujetan el balón
       const smooth = (rx, ry) => {
         b.vh.push({ x: rx, y: ry }); if (b.vh.length > 5) b.vh.shift();
@@ -92,7 +94,7 @@ export const BasketGame = {
       if (rel) {
         if (hyp(vx, vy) < 250) { vx = 0; vy = -520; }
         b.vx = clamp(vx * 1.25, -1400, 1400); b.vy = clamp(vy * 1.25 - 150, -1500, 900);
-        b.mode = "fly"; b.sx = b.x; b.sy = b.y; T.phase = "fly"; T.t = 0; sfx.throw();
+        b.holdT = 0; b.mode = "fly"; b.sx = b.x; b.sy = b.y; T.phase = "fly"; T.t = 0; sfx.throw();
       }
       return;
     }

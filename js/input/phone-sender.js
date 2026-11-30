@@ -24,11 +24,13 @@ export function runSender() {
   window.addEventListener("resize", orient); orient();
   async function connect(sendStream) {
     try {
+      if (peer?.destroyed) peer = null;
       if (!peer) {
         st("Conectando…", "busy");
         await loadScript(PEERJS_URL);
         peer = new Peer(undefined, { debug: 0 });
-        await new Promise((res, rej) => { peer.on("open", res); peer.on("error", rej); });
+        await new Promise((res, rej) => { peer.on("open", res); peer.on("error", rej); })
+          .catch((e) => { peer.destroy(); peer = null; throw e; });
         peer.on("error", (e) => st("Error de conexión: " + (e.type || e), "err"));
         peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
       }
@@ -65,6 +67,13 @@ export function runSender() {
       st(e.name === "NotAllowedError" ? "Permiso de cámara denegado. Actívalo en los ajustes del navegador y vuelve a intentarlo." : !window.isSecureContext ? "Esta página debe abrirse por https para usar la cámara." : "Error: " + (e.message || e), "err");
     }
   }
+  // Al volver a primer plano: mantener la pantalla encendida y recuperar cámara o conexión
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !localStream) return;
+    navigator.wakeLock?.request("screen").catch(() => {});
+    if (localStream.getVideoTracks()[0]?.readyState !== "live") start();
+    else if (call?.peerConnection?.connectionState !== "connected") connect(localStream);
+  });
   $("sStart").onclick = start;
   $("sFlip").onclick = () => { facing = facing === "user" ? "environment" : "user"; camId = null; autoLens = facing === "environment"; if (localStream) start(); };
   $("sCam").onchange = (e) => { camId = e.target.value || null; autoLens = false; if (localStream) start(); };

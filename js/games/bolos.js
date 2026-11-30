@@ -194,7 +194,9 @@ function bowlNext() {
 }
 function bowlSkip(p) {   // jugador no detectado: su marco cuenta 0
   const B = state.bowl, bw = p.bowl;
-  bw.frames[bw.frame] = [0, 0]; bw.rolls.push(0, 0);
+  const cur = bw.frames[bw.frame] || (bw.frames[bw.frame] = []), last = bw.frame === CONFIG.BOWL_FRAMES - 1;
+  const need = () => (last && (cur[0] === 10 || cur[0] + cur[1] === 10) ? 3 : 2);
+  while (cur.length < need()) { cur.push(0); bw.rolls.push(0); }   // se respetan las tiradas ya hechas
   p.score = bowlingScore(bw.rolls, CONFIG.BOWL_FRAMES).total;
   B.result = `${p.name} no está: turno saltado`; B.frameDone = true; B.pendingReset = true;
   B.phase = "result"; B.t = 0;
@@ -290,7 +292,9 @@ export const BowlGame = {
     if (B.phase === "ready" || B.phase === "aim") {
       // Mano de la bola = la más baja (en el balanceo de bolos la mano baja antes de lanzar)
       const hs = p.hands.filter((h) => h.visible);
-      let h = hs.length ? hs.reduce((a, b) => (b.y > a.y ? b : a)) : null;
+      const rising = hs.filter((q) => q.vy < -250).sort((a, b) => a.vy - b.vy)[0];   // si una sube con fuerza, manda ésa
+      let h = rising || (hs.length ? hs.reduce((a, b) => (b.y > a.y ? b : a)) : null);
+      if (h && h !== B.lastH) B.vh = [];
       if (h) { B.lost = 0; B.lastH = h; }
       else { B.lost += dt; if (B.lost < 0.3 && B.lastH) h = B.lastH; else B.vh = []; }   // tolera parpadeos de detección
       if (h) {
@@ -301,7 +305,7 @@ export const BowlGame = {
         if (h.grab) B.held = true;                              // con dedos: la mano cerrada "sujeta" la bola
         const thr = CONFIG.BOWL_THROW_V * (isKid(p.id) ? 0.6 : 1);
         // desplazamiento real del último frame (segmento px,py→x,y): también cuenta si la velocidad suavizada se queda corta
-        const jump = h.visible ? (h.py - h.y) * 60 : 0;
+        const jump = h.visible ? (h.py - h.y) / dt : 0;
         const up = Math.max(-sv.vy, jump * 0.7);
         const flick = B.armed && up > thr, open = B.held && !h.grab && up > thr * 0.35;   // abrir la mano al subirla = soltar
         if (B.phase === "aim" && (flick || open) && spawning) { B.held = false; bowlThrow(p, { vx: sv.vx, vy: -up }); B.vh = []; }

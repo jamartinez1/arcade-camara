@@ -70,10 +70,10 @@ export const BoxGame = {
           const mult = 1 + Math.min(2, Math.floor(S.combo[p.id] / 5));
           let txtS = `+${pts * mult}`;
           if (q.pair) {   // la otra manopla de la pareja golpeada hace < 0,35 s → doble
-            const other = S.pads.find((o) => o !== q && o.pair === q.pair && o.hit && now - o.hitT < 0.35);
-            if (other) { pts *= 2; txtS = `¡DOBLE! +${pts * mult}`; }
+            const prev = (S.pairHit ||= [null, null])[p.id];
+            if (prev && prev.pair === q.pair && now - prev.t < 0.35) { pts *= 2; txtS = `¡DOBLE! +${pts * mult}`; }
+            S.pairHit[p.id] = { pair: q.pair, t: now };
           }
-          q.hitT = now;
           if (state.mode === "playing") { addScore(p, pts * mult); inc(p, "punches"); }
           popup(q.x, q.y - q.r - 8, txtS + (mult > 1 ? ` ×${mult}` : ""), p.color, 16 + pts * 3);
           burst(q.x, q.y, "#ef4444", 14, 200 + sp * 0.2); sfx.smash();
@@ -86,7 +86,7 @@ export const BoxGame = {
       bg.t += dt; const p = players[bg.id], b = reachOf(bg.id), k = bg.t / bg.dur;
       bg.x = b.x0 - 60 + (b.x1 - b.x0 + 120) * k; bg.y = b.y0 + (b.y1 - b.y0) * 0.2;
       const cx = p.center ?? (b.x0 + b.x1) / 2;
-      if (!bg.done && Math.abs(bg.x - cx) < 40) {
+      if (!bg.done && p.active && Math.abs(bg.x - cx) < 40) {
         bg.done = true;
         if (p.gs.ducking || now - (p.gs.lastDuck ?? -9) < 0.3) { if (state.mode === "playing") { addScore(p, 3); inc(p, "dodges"); } popup(cx, bg.y - 50, "¡Esquivado! +3", p.color, 20); sfx.hit(5); }
         else { if (state.mode === "playing") addScore(p, -2); popup(cx, bg.y - 50, `¡Ay!${penaltyTxt(p, 2)}`, "#f87171", 22); p.gs.hitT = now; S.combo[p.id] = 0; sfx.wrong(); }

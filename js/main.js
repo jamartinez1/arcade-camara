@@ -1,5 +1,5 @@
 // Punto de entrada: bucle principal (requestAnimationFrame) y arranque.
-import { initLayout, setStatus, video } from "./core/dom.js";
+import { ctx, initLayout, setStatus, video } from "./core/dom.js";
 import { settings } from "./core/settings.js";
 import { players, state } from "./core/state.js";
 import { perf, PERF_ORDER } from "./core/perf.js";
@@ -29,7 +29,10 @@ import { runSender } from "./input/phone-sender.js";
 // 15. BUCLE PRINCIPAL
 // =============================================================================
 let lastT = performance.now();
-function frame(tms) { tick(tms); requestAnimationFrame(frame); }
+function frame(tms) {
+  requestAnimationFrame(frame);   // se pide antes: un error en un juego no congela el bucle
+  try { tick(tms); } catch (e) { console.error(e); ctx.reset?.(); }
+}
 function tick(tms) {
   const dt = Math.min(1 / 30, Math.max(1 / 240, (tms - lastT) / 1000)); lastT = tms;
   const now = tms / 1000;

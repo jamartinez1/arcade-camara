@@ -65,7 +65,7 @@ export const PenaltyGame = {
       if (h) { S.lost = 0; S.lastH = h; } else { S.lost += dt; if (S.lost < 0.3 && S.lastH) h = S.lastH; else { S.vh = []; return; } }
       if (h.visible) { S.vh.push({ vx: h.vx, vy: h.vy }); if (S.vh.length > 5) S.vh.shift(); }
       let svy = 0; for (const q of S.vh) svy += q.vy; svy = S.vh.length ? svy / S.vh.length : 0;
-      const up = Math.max(-svy, h.visible ? (h.py - h.y) * 60 * 0.7 : 0);   // media de frames o desplazamiento del último segmento
+      const up = Math.max(-svy, h.visible ? ((h.py - h.y) / dt) * 0.7 : 0);   // media de frames o desplazamiento del último segmento
       const a = mapRect(sh.id, h, { x0: GOAL.x0 - 70, y0: GOAL.y0 - 50, x1: GOAL.x1 + 70, y1: GOAL.y1 });
       S.aim.x += (a.x - S.aim.x) * 0.2; S.aim.y += (a.y - S.aim.y) * 0.2;
       const box = reachOf(sh.id);

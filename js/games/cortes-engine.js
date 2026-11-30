@@ -414,7 +414,7 @@ export function createCortesGame(deps) {
       const dx = nx - P.bx, dy = ny - P.by;
       const lean = dx < -0.5 * sw ? -1 : dx > 0.5 * sw ? 1 : 0, duck = dy > 0.45 * sw;
       // La postura de reposo se adapta despacio (sólo sin muros cerca y sin estar esquivando)
-      if (!P.wallNear && !lean && !duck) { const a = 1 - Math.exp(-dt / 2); P.bx += (nx - P.bx) * a; P.by += (ny - P.by) * a; }
+      if (!P.wallNear) { const a = 1 - Math.exp(-dt / (lean || duck ? 4 : 2)); P.bx += (nx - P.bx) * a; P.by += (ny - P.by) * a; }
       P.body = { lean, duck };
     } else {   // modo prueba: la posición media de las manos hace de cuerpo
       const hs = p.hands.filter((h) => h.visible);
@@ -519,6 +519,8 @@ export function createCortesGame(deps) {
           const d = songT - n.t;
           if (d < -early) break;   // ordenadas por tiempo
           if (d > late) continue;
+          // en un doble, un sable no consume el cristal que le toca al otro
+          if (n.h !== k && P.notes.some((m) => m.h === k && Math.abs(m.t - n.t) < 0.01)) continue;
           const pos = notePos(n, L, songT), R = L.size * pos.s * 0.5 + extra;
           for (let s = 0; s <= 6; s++) {
             const q = s / 6;
@@ -699,6 +701,8 @@ export function createCortesGame(deps) {
       }
       if (spawning) {
         if (S.start < 0) S.start = now;
+        else if (now - S.last > 0.25) S.start += now - S.last - dt;   // pausa o pestaña oculta: la canción no salta
+        S.last = now;
         S.songT = now - S.start;
       }
       const songT = S.songT;

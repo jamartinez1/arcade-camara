@@ -100,7 +100,7 @@ export const GalagaGame = {
         if (k >= 1) e.st = "form";
       } else if (e.st === "form") { e.x += (slot.x - e.x) * 0.2; e.y += (slot.y - e.y) * 0.2; }
       else if (e.st === "dive") {
-        const d = e.dive, dur = (isKid(0) && isKid(1) ? 3.2 : 2.4) * (1 - pg * 0.25), k = Math.min(1, e.t / dur);
+        const d = e.dive, dur = (plist().every((q) => isKid(q.id)) ? 3.2 : 2.4) * (1 - pg * 0.25), k = Math.min(1, e.t / dur);
         const px = e.x, py = e.y;
         const s2 = galSlot(e, now);   // vuelve a su hueco actual (la formación se balancea)
         e.x = (1 - k) * (1 - k) * d.x0 + 2 * (1 - k) * k * d.cx + k * k * s2.x;

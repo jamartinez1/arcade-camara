@@ -78,7 +78,10 @@ export const MoleGame = {
   update(dt, now, spawning) {
     const pg = prog(), M = state.moles;
     for (const p of plist()) {
-      const P = M.pl[p.id], kid = isKid(p.id), pos = moleHoles(p.id);
+      const P = M.pl[p.id], kid = isKid(p.id);
+      // Los agujeros se quedan quietos; sólo se recolocan con el tablero vacío y el jugador a la vista
+      if (!P.pos || (p.active && P.holes.every((h) => !h.kind))) P.pos = moleHoles(p.id);
+      const pos = P.pos;
       P.timer -= dt;
       if (spawning && P.timer <= 0) {
         const free = P.holes.map((h, i) => (h.kind ? -1 : i)).filter((i) => i >= 0);
@@ -122,7 +125,7 @@ export const MoleGame = {
   },
   draw(now) {
     for (const p of plist()) {
-      const P = state.moles.pl[p.id], pos = moleHoles(p.id);
+      const P = state.moles.pl[p.id], pos = P.pos || moleHoles(p.id);
       P.holes.forEach((h, i) => {
         const c = pos[i];
         // montículo de tierra con degradado + agujero oscuro

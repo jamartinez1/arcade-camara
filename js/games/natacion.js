@@ -35,7 +35,7 @@ export const SwimGame = {
           P.seen = now;
           if (!P.apart && P.spread > 1.6 * sw) { P.apart = true; stroke = true; }
           else if (P.apart && P.spread < 0.95 * sw) P.apart = false;
-        } else if (now - P.seen > HOLD) { P.apart = false; P.seen = -9; }   // sólo se «suelta» si la pérdida es larga; un parpadeo no cuenta
+        } else if (now - P.seen > HOLD) { P.apart = true; P.seen = -9; }   // pérdida larga: hay que juntar las manos antes de la siguiente brazada
       } else {   // prueba: vaivén horizontal de la mano
         const h = visHands(p)[0], o = P.osc;
         if (h) { if (o.dir > 0) { if (h.x > o.ext) o.ext = h.x; else if (o.ext - h.x > 50) { o.dir = -1; o.ext = h.x; stroke = true; } } else { if (h.x < o.ext) o.ext = h.x; else if (h.x - o.ext > 50) { o.dir = 1; o.ext = h.x; stroke = true; } } }

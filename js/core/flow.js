@@ -55,7 +55,9 @@ export function endRound() {
   sfx.end();
   setStatus("Ronda terminada", "ok");
 }
+let startSeq = 0;   // cancela un arranque de cámara si mientras tanto se eligió otra cosa
 export function showMenu(errorText) {
+  startSeq++;
   if (auto.on) stopAuto();
   state.mode = "menu"; state.roundActive = false;
   $("over").hidden = true; $("menu").hidden = false;
@@ -66,12 +68,15 @@ export function showMenu(errorText) {
 export async function startCameraGame() {
   audio();
   state.input = "camera"; updateButtons();
+  const seq = ++startSeq;
   try {
     await Promise.all([loadModel(), cam.camReady ? Promise.resolve() : startCamera()]);
+    if (seq !== startSeq) return;
     state.roundActive = false;
     enterCalib();
   } catch (e) {
     console.error(e);
+    if (seq !== startSeq) return;
     const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
     const noCam = e && (e.name === "NotFoundError" || e.name === "OverconstrainedError");
     const msg = denied ? "Permiso de cámara denegado. Actívalo en el icono de la barra de direcciones, o usa el modo prueba."
@@ -82,6 +87,7 @@ export async function startCameraGame() {
   }
 }
 export function startTestGame() {
+  startSeq++;
   audio();
   state.input = "test"; updateButtons();
   resetTracking();

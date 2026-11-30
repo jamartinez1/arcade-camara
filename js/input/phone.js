@@ -76,6 +76,13 @@ function useRemoteStream(remote, call) {
   cam.stream = remote; video.srcObject = remote; video.play().catch(() => {});
   cam.camReady = true; cam.lastVideoTime = -1;
   remote.getVideoTracks()[0]?.addEventListener("ended", () => { if (phone.call === call) phoneLost(); });
+  const pc = call.peerConnection;
+  pc?.addEventListener("connectionstatechange", () => {
+    if (phone.call !== call) return;
+    if (pc.connectionState === "disconnected") setStatus("📱 Señal del móvil interrumpida…", "warn");
+    if (pc.connectionState === "connected") setStatus("📱 Cámara del móvil conectada", "ok");
+    if (pc.connectionState === "failed") phoneLost();
+  });
   $("phoneOverlay").hidden = true; updateButtons();
   setStatus("📱 Cámara del móvil conectada", "ok");
   state.input = "camera";

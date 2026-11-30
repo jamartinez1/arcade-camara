@@ -1,7 +1,7 @@
 import { CONFIG, H, RS, W } from "../config.js";
 import { clamp, distPointSeg, rand } from "../core/utils.js";
 import { ctx } from "../core/dom.js";
-import { handR, penaltyTxt, sideSlow } from "../core/settings.js";
+import { handR, penaltyTxt, sideSlow, SOLO } from "../core/settings.js";
 import { addScore, players, plist, prog, reachX, state } from "../core/state.js";
 import { sfx } from "../core/audio.js";
 import { burst, popup } from "../core/effects.js";
@@ -38,7 +38,7 @@ function paintBalloon(col, i) {
 
 function spawnBalloon(pg) {
   const roll = Math.random();
-  const kind = roll < 0.1 ? 2 : roll < 0.55 ? 0 : 1;      // 0 = J1, 1 = J2, 2 = dorado
+  const kind = roll < 0.1 ? 2 : SOLO() || roll < 0.55 ? 0 : 1;      // 0 = J1, 1 = J2, 2 = dorado
   let x;
   if (kind === 2) x = rand(60, W - 60);
   else x = Math.random() < 0.8 ? reachX(kind, 36) : rand(50, W - 50);   // cada color sale sobre todo al alcance de su dueño
@@ -83,7 +83,7 @@ export const BalloonGame = {
       if (!seen(h, now)) continue;
       const ax = h.visible ? h.px : h.x, ay = h.visible ? h.py : h.y;   // barrido px,py → x,y: no se atraviesan globos
       for (const b of state.balloons) {
-        if (!b.dead && distPointSeg(b.x, b.y, ax, ay, h.x, h.y) < b.r * 1.05 + handR(p)) popBalloon(b, p);
+        if (!b.dead && b.y < H - b.r * 0.5 && distPointSeg(b.x, b.y, ax, ay, h.x, h.y) < b.r * 1.05 + handR(p)) popBalloon(b, p);
       }
     }
     for (const q of state.pops) {

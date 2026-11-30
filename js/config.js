@@ -26,6 +26,7 @@ export const CONFIG = {
   PINCH_ON: 0.32, PINCH_OFF: 0.5,     // distancia pulgar–índice / tamaño de la palma
   FIST_ON: 1.35, FIST_OFF: 1.55,      // distancia media puntas–muñeca / tamaño de la palma
   FINGERS_GRACE: 0.35,        // s que se conserva el estado de los dedos sin nueva detección
+  FINGERS_LEAD: 0.12,        // s que la palma (modelo de manos) manda sobre la muñeca del pose; luego vuelve el pose
   GRAB_WINDOW: 0.8,          // s tras cerrar la mano en los que "coger" sigue activo
 
   // --- Identidad de jugadores ---
@@ -35,7 +36,14 @@ export const CONFIG = {
   // --- Manos ---
   HAND_RADIUS: 34,           // radio de colisión de cada mano (px lógicos)
   FOREARM_EXTEND: 0.2,       // prolonga el antebrazo (codo→muñeca) para situar la palma
-  SMOOTH_RATE: 14,           // velocidad base del lerp de manos (más alto = menos retraso)
+  SMOOTH_RATE: 22,           // velocidad base del lerp de manos (más alto = menos retraso)
+  // Predicción: adelanta la mano según su velocidad para compensar el retardo de cámara + IA
+  PREDICT_LEAD: 0.05,       // s que se adelanta además del tiempo desde la última detección
+  PREDICT_LEAD_MAX: 0.12,    // tope del adelanto (s)
+  PREDICT_MAX: 35,           // tope del adelanto (px)
+  PREDICT_MIN_V: 150,          // px/s por debajo de los cuales no se predice (evita temblor en reposo)
+  VEL_GAIN: 0.7,            // respuesta de la velocidad estimada (0–1)
+  EURO_DCUTOFF: 2,           // Hz del filtro de velocidad One Euro (más alto = arranca antes)
   VIS_MIN: 0.2,              // visibilidad mínima de la muñeca
   HAND_GRACE: 0.4,             // s que una mano sigue "viva" sin detección (evita parpadeos)
   PLAYER_TIMEOUT: 0.7,       // s sin detectar a un jugador antes de darlo por perdido
@@ -43,7 +51,7 @@ export const CONFIG = {
   MAX_GAIN: 2.2,             // Alcance Auto: amplificación máxima de los brazos
   // Filtro One Euro por nivel: [minCutoff Hz, beta]. Con ruido simulado de ±6 px:
   // bajo ≈ ÷2.4 temblor · medio ≈ ÷3.3 · alto ≈ ÷4.5 (a costa de algo más de retardo)
-  SMOOTH_PRESETS: { bajo: [1.0, 0.02], medio: [0.8, 0.01], alto: [0.3, 0.005] },
+  SMOOTH_PRESETS: { bajo: [1.0, 0.02], medio: [0.7, 0.012], alto: [0.3, 0.005] },
 
   // --- Pelotas Locas ---
   RESTITUTION: 0.82, HAND_TRANSFER: 0.35, MIN_POP: 320, MAX_BALL_SPEED: 1700,

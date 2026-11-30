@@ -26,7 +26,7 @@ export const RopeGame = {
     const S = state.rope;
     for (const p of plist()) {
       jumpDuckState(p, dt, now);
-      if (state.input !== "camera" || p.gs.body) S.seen[p.id] = now;   // última vez que se vio el cuerpo
+      if (state.input !== "camera" || p.gs.body?.ok) S.seen[p.id] = now;   // última vez que se vio el cuerpo
       // altura suavizada del salto para la animación (sube rápido, baja un poco más lento)
       const tgt = p.gs.jumping ? 1 : 0, k = tgt > S.hop[p.id] ? 22 : 9;
       S.hop[p.id] += (tgt - S.hop[p.id]) * (1 - Math.exp(-k * dt));

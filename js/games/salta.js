@@ -41,9 +41,10 @@ export const JumpGame = {
       // se juzga 22 px después del centro del cuerpo: da margen a quien salta/se agacha justo al llegar la barra
       if (!o.passed && (o.dir > 0 ? o.x >= cx + 22 : o.x <= cx - 22)) {
         o.passed = true;
+        if (!p.active) continue;   // quien no está delante de la cámara no recibe golpes
         const ok = o.kind === "low" ? now - (p.gs.lastJump ?? -9) < 0.4 : now - (p.gs.lastDuck ?? -9) < 0.4;   // 0,4 s de gracia (parpadeos de visibilidad)
         if (ok) { if (state.mode === "playing") { addScore(p, 2); inc(p, "dodges"); } popup(cx, 150, "¡Bien! +2", p.color, 20); sfx.hit(4); }
-        else { popup(cx, 150, "¡Ay!", "#f87171", 22); p.gs.hitT = now; sfx.wrong(); }
+        else if (state.input !== "camera" || p.gs.body?.ok) { popup(cx, 150, "¡Ay!", "#f87171", 22); p.gs.hitT = now; sfx.wrong(); }
       }
       if (o.passed && Math.abs(o.x - cx) > 260) o.dead = true;
     }

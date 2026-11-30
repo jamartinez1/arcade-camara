@@ -31,13 +31,24 @@ export function updateBase(p, dt) {
   if (!L) return null;
   const torso = torsoLen(L);
   if (torso < 15) return null;
-  const out = { L, torso, sw: p.shoulderW || torso * 0.8, jump: false, duck: false };
-  if (L[23].v < 0.4 || L[24].v < 0.4 || L[0].v < 0.4) return out;
-  const g = p.gs, hipY = (L[23].y + L[24].y) / 2, noseY = L[0].y;
+  const out = { L, torso, sw: p.shoulderW || torso * 0.8, jump: false, duck: false, ok: false };
+  if (L[0].v < 0.4) return out;
+  const g = p.gs;
+  if (L[23].v < 0.4 || L[24].v < 0.4) {   // caderas fuera de cuadro (típico al agacharse): basta la nariz
+    out.duck = g.noseBase !== undefined && L[0].y - g.noseBase > 0.3 * torso;
+    return out;
+  }
+  out.ok = true;
+  const hipY = (L[23].y + L[24].y) / 2, noseY = L[0].y;
   if (g.hipBase === undefined) { g.hipBase = hipY; g.noseBase = noseY; }
   out.jump = g.hipBase - hipY > 0.12 * torso * (isKid(p.id) ? 0.85 : 1);
   out.duck = noseY - g.noseBase > 0.3 * torso;
-  if (!out.jump && !out.duck) { const a = 1 - Math.exp(-dt / 1.5); g.hipBase += (hipY - g.hipBase) * a; g.noseBase += (noseY - g.noseBase) * a; }
+  // La postura de reposo se adapta; también si «salto/agachado» dura demasiado (el jugador se movió de sitio)
+  g.offT = out.jump || out.duck ? (g.offT || 0) + dt : 0;
+  if (g.offT === 0 || g.offT > (out.jump ? 1 : 3)) {
+    const a = 1 - Math.exp(-dt / 1.5);
+    g.hipBase += (hipY - g.hipBase) * a; g.noseBase += (noseY - g.noseBase) * a;
+  }
   return out;
 }
 

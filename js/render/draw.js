@@ -48,7 +48,7 @@ const gradCache = new Map();
 export function vgrad(x, y, w, h, c0, c1) {
   const key = `${y}|${h}|${c0}|${c1}`;
   let g = gradCache.get(key);
-  if (!g) { g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, c0); g.addColorStop(1, c1); gradCache.set(key, g); }
+  if (!g) { if (gradCache.size > 200) gradCache.clear(); g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, c0); g.addColorStop(1, c1); gradCache.set(key, g); }
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
 }
 // Sombra elíptica suave en el suelo (bajo un objeto que flota o rueda).

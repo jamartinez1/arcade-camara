@@ -45,13 +45,15 @@ export function simonCheck(p, k, lenient = false) {
     case "una": return vis && (lw.y < n.y + mg) !== (rw.y < n.y + mg);
     case "cabeza": return vis && hyp(lw.x - n.x, lw.y - n.y) < 0.95 * m * sw && hyp(rw.x - n.x, rw.y - n.y) < 0.95 * m * sw;
     case "cruz": return vis && Math.abs(lw.x - L[11].x) > 1.2 / m * sw && Math.abs(rw.x - L[12].x) > 1.2 / m * sw && Math.abs(lw.y - L[11].y) < 0.6 * m * sw && Math.abs(rw.y - L[12].y) < 0.6 * m * sw;
-    case "cintura": return vis && L[23].v > vt && hyp(lw.x - L[23].x, lw.y - L[23].y) < 0.7 * m * sw && hyp(rw.x - L[24].x, rw.y - L[24].y) < 0.7 * m * sw;
+    case "cintura": return vis && L[23].v > vt && L[13].v > vt && L[14].v > vt   // codos hacia fuera: brazos caídos no vale
+      && L[11].x - L[13].x > 0.22 / m * sw && L[14].x - L[12].x > 0.22 / m * sw && hyp(lw.x - L[23].x, lw.y - L[23].y) < 0.7 * m * sw && hyp(rw.x - L[24].x, rw.y - L[24].y) < 0.7 * m * sw;
     case "aplaude": return vis && hyp(lw.x - rw.x, lw.y - rw.y) < 0.5 * m * sw;
     case "agachate": return B.duck;
     case "salta": return B.jump;
   }
   return false;
 }
+const holdNeed = (c) => (c.k === "salta" ? 0.08 : 0.3);   // un salto dura muy poco
 export const SimonGame = {
   name: "Simón dice", emoji: "🗣️", hands: "circle",
   desc: "Una voz da órdenes: hazlas sólo si empiezan por «Simón dice». Si no lo dice y lo haces, ¡te pilló! (al peque no le resta).",
@@ -76,7 +78,7 @@ export const SimonGame = {
       if (S.res[p.id] !== null || !p.active) continue;
       if (simonCheck(p, S.cmd.k, S.hold[p.id] > 0.05)) {
         S.hold[p.id] += dt;
-        if (S.hold[p.id] < 0.3) continue;
+        if (S.hold[p.id] < holdNeed(S.cmd)) continue;
         const x = homeX(p.id);
         if (S.simon) {
           S.since[p.id] = 0; S.res[p.id] = "ok"; const pts = S.first < 0 ? 3 : 2; if (S.first < 0) S.first = p.id;
@@ -119,7 +121,7 @@ export const SimonGame = {
     for (const p of plist()) {
       const r = S.res[p.id], x = homeX(p.id);
       if (!r) {   // progreso de «mantener la pose» (0,3 s) alrededor de un medallón del jugador
-        const hp = Math.min(1, S.hold[p.id] / 0.3);
+        const hp = cmd ? Math.min(1, S.hold[p.id] / holdNeed(S.cmd)) : 0;
         if (cmd && hp > 0.02) {
           ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, 290, 36, 0, Math.PI * 2); ctx.stroke();
           glow(p.color, 12); ctx.strokeStyle = p.color; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, 290, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hp); ctx.stroke(); ctx.shadowBlur = 0; ctx.lineCap = "butt";

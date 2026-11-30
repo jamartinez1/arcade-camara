@@ -8,7 +8,7 @@ import { settings } from "./settings.js";
 // -----------------------------------------------------------------------------
 export class OneEuro {
   constructor() { this.x = null; this.dx = 0; this.t = 0; this.setParams(); }
-  setParams() { [this.minCutoff, this.beta] = CONFIG.SMOOTH_PRESETS[settings.smooth] || CONFIG.SMOOTH_PRESETS.medio; this.dCutoff = 1; }
+  setParams() { [this.minCutoff, this.beta] = CONFIG.SMOOTH_PRESETS[settings.smooth] || CONFIG.SMOOTH_PRESETS.medio; this.dCutoff = CONFIG.EURO_DCUTOFF; }
   static alpha(cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
   filter(x, t) {
     if (this.x === null) { this.x = x; this.t = t; this.dx = 0; return x; }
