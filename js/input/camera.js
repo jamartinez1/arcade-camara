@@ -213,7 +213,13 @@ export function runInference(tms) {
     state.infers++;
     videoFrames++;
     if (P.hands > 0) { if (!cam.handLm) loadHandModel(); else if (videoFrames % P.hands === 0) handPending = true; }
-  } catch (e) { console.error("Error de inferencia:", e); if (++inferFails === 30) recoverModel(); }
+  } catch (e) {
+    if (++inferFails <= 3) console.error("Error de inferencia:", e);   // sin inundar la consola
+    if (inferFails === 30) {
+      if (!cam.forceCPU) recoverModel();   // un solo intento: en CPU
+      else setStatus("La IA no funciona en este navegador. Recarga la página o prueba con Chrome.", "err");
+    }
+  }
 }
 
 // La GPU ha dejado de responder (suspensión, driver…): se recargan los modelos en CPU

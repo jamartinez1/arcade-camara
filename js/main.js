@@ -22,8 +22,7 @@ import { auto, autoTick, initAuto, startAuto, stopAuto } from "./ui/auto.js";
 import { initMenu } from "./ui/menu.js";
 import { initUI, setPlayers, setRoundSecs } from "./ui/toolbar.js";
 import { initKeyboard } from "./ui/keyboard.js";
-import { initPhoneUI, openPhoneOverlay, phone, senderCode } from "./input/phone.js";
-import { runSender } from "./input/phone-sender.js";
+import { initPhoneUI, openPhoneOverlay, phone } from "./input/phone.js";
 
 // =============================================================================
 // 15. BUCLE PRINCIPAL
@@ -79,7 +78,7 @@ initLayout();
 initCamera();
 initTestInput();
 initGames();
-if (!senderCode) requestAnimationFrame(frame);   // en el móvil (modo emisor) no se ejecuta el juego
+requestAnimationFrame(frame);
 initAuto();
 initMenu();
 initUI();
@@ -91,12 +90,9 @@ window.__arcade = { state, players, settings, processPoses, GAMES, tick, test, b
                    poseMatch, POSES, simonCheck, noteTarget, processHands, trackAssign, perf, PERF_ORDER, footUp, wingsTilt, updateBase, phone, openPhoneOverlay, auto, startAuto, stopAuto, setPlayers, setRoundSecs, setPinDownR,
                    get camReady() { return cam.camReady; }, get video() { return video; } };
 
-if (senderCode) runSender();
-else {
-  if (!window.isSecureContext) setStatus("Abre el juego desde http://localhost o https:// para usar la cámara", "warn");
-  listCameras(settings.camId).catch(() => {});   // si ya hay permiso, el selector aparece antes de empezar
-  loadModel().catch((e) => {
-    console.error(e);
-    setStatus("No se pudo cargar el modelo (¿sin internet?). El modo prueba funciona igual.", "err");
-  });
-}
+if (!window.isSecureContext) setStatus("Abre el juego desde http://localhost o https:// para usar la cámara", "warn");
+listCameras(settings.camId).catch(() => {});   // si ya hay permiso, el selector aparece antes de empezar
+loadModel().catch((e) => {
+  console.error(e);
+  setStatus("No se pudo cargar el modelo (¿sin internet?). El modo prueba funciona igual.", "err");
+});

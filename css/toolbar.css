@@ -6,6 +6,8 @@
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
 #toolbar h1 { font-size: 15px; margin: 0 6px 0 0; letter-spacing: .5px; white-space: nowrap; }
+#btnHome { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 4px 2px; }
+#btnHome:hover { background: none; filter: brightness(1.25); }
 #toolbar h1 .a, .brand .a { color: var(--p1); } #toolbar h1 .b, .brand .b { color: #f472b6; }
 button, select {
   font: inherit; font-size: 12.5px; color: var(--text);

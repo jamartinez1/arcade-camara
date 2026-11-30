@@ -1,10 +1,24 @@
-// Móvil como cámara (lado del móvil): página que envía la cámara al juego.
-import { $ } from "../core/dom.js";
-import { loadScript, PEERJS_URL, senderCode } from "./phone.js";
+// Móvil como cámara (lado del móvil): vídeo, «Iniciar» y «Cambiar cámara».
+// A propósito NO importa nada del juego: en el móvil sólo se carga este fichero, así que abre rápido
+// y un fallo del juego no puede dejarlo bloqueado.
+const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";   // misma versión que en input/phone.js
+const senderCode = location.hash.match(/#cam=([A-Za-z0-9]+)/)[1];
+const $ = (id) => document.getElementById(id);
+// Ninguna espera es eterna: si algo no responde, se avisa y se reintenta
+const within = (ms, promise, what) => new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new Error(what + " no responde")), ms);
+  promise.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
+});
+function loadPeerJs() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const el = document.createElement("script"); el.src = PEERJS_URL;
+    el.onload = res; el.onerror = () => { el.remove(); rej(new Error("no se pudo cargar PeerJS")); };
+    document.head.appendChild(el);
+  });
+}
 
-// ---- Página del móvil (modo emisor): vídeo, «Iniciar» y «Cambiar cámara» ----
-export function runSender() {
-  $("app").hidden = true; $("sender").hidden = false;
+function runSender() {
   const st = (t, k = "") => { $("sStatus").textContent = t; $("sStatus").className = k; };
   let localStream = null, peer = null, call = null, camId = null, facing = "environment";
   let starting = false, connecting = false, downSince = 0, lastTry = 0;
@@ -19,9 +33,9 @@ export function runSender() {
       if (peer?.destroyed) peer = null;
       if (!peer) {
         st("Conectando…", "busy");
-        await loadScript(PEERJS_URL);
+        await within(15000, loadPeerJs(), "La descarga");
         const fresh = new Peer(undefined, { debug: 0 });
-        await new Promise((res, rej) => { fresh.on("open", res); fresh.on("error", rej); })
+        await within(12000, new Promise((res, rej) => { fresh.on("open", res); fresh.on("error", rej); }), "El servidor de emparejamiento")
           .catch((e) => { fresh.destroy(); throw e; });
         peer = fresh;
         peer.on("error", (e) => {
@@ -64,7 +78,7 @@ export function runSender() {
       const open = (id) => navigator.mediaDevices.getUserMedia({ audio: false, video: {
         width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 },
         ...(id ? { deviceId: { exact: id } } : { facingMode: facing }) } });
-      let stream = await open(camId);
+      let stream = await open(camId).catch((e) => { if (!camId) throw e; camId = null; return open(null); });
       if (!camId) {   // primera vez: si hay una lente más amplia, usar esa
         const ultra = findUltra(await videoInputs());
         if (ultra && ultra.deviceId !== stream.getVideoTracks()[0].getSettings?.().deviceId) {
@@ -102,4 +116,7 @@ export function runSender() {
   $("sStart").onclick = start;
   $("sFlip").onclick = nextCamera;
   window.__arcadeSender = { connect, start, status: () => $("sStatus").textContent };   // para pruebas
+  st("Pulsa «Iniciar» y acepta el permiso.");
+  $("sStart").disabled = $("sFlip").disabled = false;
 }
+runSender();

@@ -12,16 +12,14 @@ import { updateButtons } from "../ui/toolbar.js";
 // =============================================================================
 // Estado del modo «móvil como cámara» (ver sección 37)
 export const phone = { peer: null, code: null, call: null, remote: false };
-// Si la URL lleva #cam=CÓDIGO, esta pestaña es un MÓVIL que envía su cámara (no ejecuta el juego)
-export const senderCode = (location.hash.match(/#cam=([A-Za-z0-9]+)/) || [])[1] || null;
-export const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
 const QR_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
-export function loadScript(src) {
+function loadScript(src) {
   return new Promise((res, rej) => {
     const prev = document.querySelector(`script[src="${src}"]`);
     if (prev) { if (prev.dataset.ok) return res(); prev.addEventListener("load", res); prev.addEventListener("error", rej); return; }
     const el = document.createElement("script"); el.src = src;
-    el.onload = () => { el.dataset.ok = 1; res(); }; el.onerror = () => rej(new Error("No se pudo cargar " + src));
+    el.onload = () => { el.dataset.ok = 1; res(); }; el.onerror = () => { el.remove(); rej(new Error("No se pudo cargar " + src)); };
     document.head.appendChild(el);
   });
 }
@@ -30,7 +28,6 @@ const makeCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Mat
 const phoneUrl = (code) => `${location.origin}${location.pathname}#cam=${code}`;
 
 export async function openPhoneOverlay() {
-  if (senderCode) return;
   $("phoneOverlay").hidden = false; $("menu").hidden = true;
   const st = $("phoneStatus"); st.textContent = "Conectando con el servidor de emparejamiento…";
   $("phoneWarn").hidden = !(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:");
@@ -112,7 +109,6 @@ export function initPhoneUI() {
   $("btnPhone").onclick = openPhoneOverlay;
   $("btnMenuPhone").onclick = openPhoneOverlay;
   $("btnPhoneClose").onclick = () => { $("phoneOverlay").hidden = true; if (state.mode === "menu") $("menu").hidden = false; };
-  if (senderCode) return;
   window.addEventListener("pagehide", () => phone.peer?.destroy());   // libera el código para la siguiente carga
   if (savedCode()) loadScript(PEERJS_URL).then(ensureHost).catch((e) => console.warn("Móvil: no se pudo reabrir la conexión", e));
 }

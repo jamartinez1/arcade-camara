@@ -73,6 +73,7 @@ export function setRoundSecs(v) {
 export function initUI() {
   updateButtons();
 
+  $("btnHome").onclick = () => { $("phoneOverlay").hidden = true; showMenu(); };
   $("btnStartCam").onclick = startCameraGame;
   $("btnStartTest").onclick = startTestGame;
   $("btnRestart").onclick = restart;

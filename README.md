@@ -24,7 +24,7 @@ js/config.js          CONFIG, W/H, URLs de MediaPipe, índices de landmarks
 js/core/              dom, utils, settings (localStorage, 1/2 jugadores, modo peque), one-euro,
                       state (estado y jugadores), perf, audio (sfx + música), effects, flow
 js/input/             camera (cámara + modelos + inferencia), tracking (identidad y dedos),
-                      test-input (ratón/teclado), smoothing, phone (PC) y phone-sender (móvil)
+                      test-input (ratón/teclado), smoothing, phone (PC); la página del móvil es `js/phone-page.js`, independiente del juego
 js/render/            draw (txt, rrect, glow, drawResult, drawStick), sprites, render (frame completo)
 js/games/             un fichero por juego + helpers.js (ayudas comunes) + index.js (registro)
 js/ui/                menu, toolbar (botones y ajustes), keyboard, auto (modo automático)

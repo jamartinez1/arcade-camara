@@ -20,4 +20,3 @@ html, body {
   overflow: hidden;
 }
 #app { display: flex; flex-direction: column; height: 100%; }
-#app[hidden] { display: none; }   /* en el móvil (modo emisor) no se ve nada del juego */

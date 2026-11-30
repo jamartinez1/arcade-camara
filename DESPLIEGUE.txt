@@ -81,9 +81,9 @@ o no empareja el móvil. Para un uso comercial conviene alojarlos uno mismo:
   - Descargar los .task y la carpeta wasm de MediaPipe, ponerlos en /vendor/ y cambiar las URLs
     de js/config.js (TASKS_URL, WASM_URL, HAND_MODEL_URL, MODEL_URLS).
   - Descargar peerjs.min.js y qrcode.js a /vendor/ y cambiar PEERJS_URL y QR_URL en
-    js/input/phone.js.
+    js/input/phone.js (y PEERJS_URL en js/phone-page.js).
   - Emparejamiento propio: servidor "peerjs-server" (npm) y pasar host/port/path al
-    new Peer(...) en js/input/phone.js y js/input/phone-sender.js.
+    new Peer(...) en js/input/phone.js y js/phone-page.js.
   - Redes con NAT estricto (4G, Wi-Fi de invitados): hace falta un servidor TURN (coturn o un
     servicio de pago) y añadirlo en la config de PeerJS. Sin TURN, a veces el móvil no conecta.
 

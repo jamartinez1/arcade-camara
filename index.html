@@ -45,11 +45,12 @@
 <link rel="stylesheet" href="css/overlays.css">
 <link rel="stylesheet" href="css/menu.css">
 <link rel="stylesheet" href="css/phone.css">
+<style>html.emisor #app { display: none; } html.emisor #sender[hidden] { display: flex; }</style>
 </head>
 <body>
 <div id="app">
   <div id="toolbar">
-    <h1><span class="a">ARCADE</span> <span class="b">CÁMARA</span></h1>
+    <h1><button id="btnHome" title="Volver al inicio"><span class="a">ARCADE</span> <span class="b">CÁMARA</span></button></h1>
     <label class="opt">Juego <select id="selGame"></select></label>
     <button id="btnRestart" title="Reiniciar la ronda">↻ Reiniciar<kbd>R</kbd></button>
     <button id="btnCalib" title="Volver a detectar a los jugadores">◎ Calibrar<kbd>C</kbd></button>
@@ -221,13 +222,29 @@
 <!-- Página que ve el MÓVIL cuando escanea el QR (misma URL + #cam=CÓDIGO) -->
 <div id="sender" hidden>
   <video id="sVideo" playsinline muted autoplay></video>
-  <div id="sStatus">Pulsa «Iniciar» y acepta el permiso.</div>
+  <div id="sStatus">Cargando la cámara…</div>
   <div class="s-buttons">
-    <button id="sStart" class="big primary">▶ Iniciar</button>
-    <button id="sFlip" class="big">🔄 Cambiar cámara</button>
+    <button id="sStart" class="big primary" disabled>▶ Iniciar</button>
+    <button id="sFlip" class="big" disabled>🔄 Cambiar cámara</button>
   </div>
 </div>
 
-<script type="module" src="js/main.js"></script>
+<script>
+  // #cam=CÓDIGO → este dispositivo es el MÓVIL: sólo se carga la página de la cámara, no el juego
+  (function () {
+    var phone = /#cam=[A-Za-z0-9]+/.test(location.hash), hash = location.hash;
+    var s = document.createElement("script"); s.type = "module"; s.src = phone ? "js/phone-page.js" : "js/main.js";
+    if (phone) {
+      document.documentElement.classList.add("emisor");
+      var fail = function (msg) { var el = document.getElementById("sStatus"); el.textContent = msg; el.className = "err"; };
+      s.onerror = function () { fail("No se pudo cargar la página. Revisa la conexión y recárgala."); };
+      window.addEventListener("error", function (e) { if (e.message) fail("Error: " + e.message); });
+      setTimeout(function () { if (document.getElementById("sStart").disabled) fail("La página no termina de cargar. Recárgala o ábrela en Chrome o Safari."); }, 15000);
+    }
+    // escanear otro QR en la misma pestaña sólo cambia el #: hay que recargar
+    window.addEventListener("hashchange", function () { if (/#cam=/.test(location.hash) || /#cam=/.test(hash)) location.reload(); });
+    document.body.appendChild(s);
+  })();
+</script>
 </body>
 </html>
