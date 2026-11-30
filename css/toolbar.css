@@ -1,0 +1,55 @@
+/* Barra superior: botones, selectores, desplegable «Ajustes» y estado */
+/* ---------- Barra superior ---------- */
+#toolbar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 10px; position: relative; z-index: 5;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+#toolbar h1 { font-size: 15px; margin: 0 6px 0 0; letter-spacing: .5px; white-space: nowrap; }
+#toolbar h1 .a, .brand .a { color: var(--p1); } #toolbar h1 .b, .brand .b { color: var(--p2); }
+button, select {
+  font: inherit; font-size: 12.5px; color: var(--text);
+  background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 9px; cursor: pointer; white-space: nowrap;
+}
+button:hover { border-color: #3b4a7a; background: #1f2a4a; }
+button.on { border-color: var(--p1); color: var(--p1); }
+button kbd { font-size: 10px; opacity: .6; margin-left: 4px; font-family: inherit; }
+select { max-width: 200px; }
+label.opt { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+label.opt select { padding: 4px 6px; font-size: 12px; }
+.opt-group { display: flex; align-items: center; gap: 6px; }
+.opt-group[hidden] { display: none; }
+.tb-sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+/* Desplegable «Ajustes» de la barra: agrupa los selectores técnicos para dejar la barra en una línea */
+.tb-menu { position: relative; }
+.tb-menu > summary {
+  list-style: none; cursor: pointer; font-size: 12.5px; padding: 5px 9px; border-radius: 8px;
+  background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; user-select: none;
+}
+.tb-menu > summary::-webkit-details-marker { display: none; }
+.tb-menu > summary:hover, .tb-menu[open] > summary { border-color: #3b4a7a; background: #1f2a4a; }
+.tb-pop {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 280px;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.55);
+}
+.tb-pop label.opt { justify-content: space-between; font-size: 13px; color: var(--text); }
+.tb-pop label.opt select { min-width: 150px; }
+.tb-pop .hint { color: var(--muted); font-size: 11px; line-height: 1.4; margin: -4px 0 0; }
+@media (max-width: 1500px) { #toolbar button kbd { display: none; } }
+#status {
+  margin-left: auto; font-size: 13px; color: var(--muted);
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; max-width: 40vw;
+}
+#status::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); flex: none;
+}
+#status.ok::before { background: var(--ok); }
+#status.warn::before { background: var(--warn); }
+#status.err::before { background: var(--err); }
+#status.busy::before { background: var(--p1); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .25; } }

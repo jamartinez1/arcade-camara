@@ -1,0 +1,34 @@
+/* Escenario (canvas), overlays genéricos y fin de ronda */
+/* ---------- Escenario ---------- */
+#stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
+#game { position: relative; }
+#game > canvas { display: block; width: 100%; height: 100%; border-radius: 10px; cursor: crosshair; }
+/* El <video> sólo alimenta a la IA y al canvas: no se muestra directamente */
+#cam { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ---------- Overlays (menú / fin de ronda) ---------- */
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(5, 8, 20, .78); backdrop-filter: blur(3px);
+  border-radius: 10px; padding: 16px; overflow: auto;
+}
+.overlay[hidden] { display: none; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 22px; max-width: 940px; width: 100%; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.card h2 { margin: 0 0 6px; font-size: 26px; }
+.card p { color: var(--muted); margin: 6px 0; line-height: 1.45; font-size: 14px; }
+.card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.big { font-size: 15px; padding: 10px 16px; font-weight: 600; }
+.primary { background: #0e7490; border-color: #22d3ee; }
+.primary:hover { background: #0891b2; }
+.err-msg { color: var(--err) !important; }
+
+/* ---------- Fin de ronda: marcador ---------- */
+.scores { display: flex; justify-content: center; gap: 14px; margin: 14px 0 4px; }
+.scores div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; min-width: 190px; }
+.scores .n { font-size: 34px; font-weight: 800; }
+.scores small { color: var(--muted); display: block; font-size: 12px; }
+@media (max-width: 560px) { .scores { flex-direction: column; } }

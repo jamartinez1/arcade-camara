@@ -1,0 +1,144 @@
+ARCADE CÁMARA — GUÍA DE DESPLIEGUE
+==================================
+
+Es una web 100 % estática: HTML + CSS + módulos JS. No hay backend, base de datos ni
+compilación. La IA (MediaPipe) corre en el navegador del jugador, así que el servidor sólo
+sirve ficheros y el coste de hosting es prácticamente cero.
+
+
+1. REQUISITOS OBLIGATORIOS
+--------------------------
+- HTTPS. Sin https el navegador no da acceso a la cámara (salvo en localhost).
+- Servir con tipos MIME correctos (.js → text/javascript). Cualquier hosting estático lo hace.
+- Publicar en la raíz de un dominio o en una subcarpeta: las rutas son relativas, funcionan igual.
+
+
+2. QUÉ SUBIR (Y QUÉ NO)
+-----------------------
+SUBIR:
+  index.html
+  css/
+  js/
+
+NO SUBIR:
+  _wip/        trabajo en curso, capturas y harness de pruebas
+  legacy/      versión antigua de referencia
+  .claude/     configuración de Claude Code
+  README.md, DESPLIEGUE.txt   (opcional; no hacen daño, pero no hacen falta)
+
+Comprobación rápida en local antes de subir:
+  python3 -m http.server 8000      → abrir http://localhost:8000
+
+
+3. OPCIONES DE HOSTING (de más fácil a más control)
+---------------------------------------------------
+A) Netlify Drop (2 minutos, gratis)
+   - Crear una carpeta "publicar" con index.html, css/ y js/.
+   - Arrastrarla a https://app.netlify.com/drop  → da una URL https al momento.
+
+B) GitHub Pages (gratis)
+   - Subir el proyecto a un repositorio (puede excluir _wip/ y legacy/ con .gitignore).
+   - Settings → Pages → Deploy from branch → main / (root).
+   - URL: https://<usuario>.github.io/<repo>/
+
+C) Cloudflare Pages (gratis, CDN rápida, dominio propio fácil)
+   - Conectar el repositorio. Build command: (vacío). Output directory: /
+   - O subir la carpeta a mano desde el panel.
+
+D) Servidor propio / VPS (control total)
+   Con Caddy (HTTPS automático con Let's Encrypt), fichero /etc/caddy/Caddyfile:
+
+     arcade.tudominio.com {
+         root * /srv/arcade
+         encode gzip zstd
+         file_server
+         header /js/* Cache-Control "public, max-age=3600"
+         header /css/* Cache-Control "public, max-age=3600"
+     }
+
+   Copiar ficheros:
+     rsync -av --delete index.html css js usuario@servidor:/srv/arcade/
+   Reiniciar:  sudo systemctl reload caddy
+
+   Con nginx: un server{} normal con "root /srv/arcade;" y certificado de certbot.
+
+
+4. DOMINIO PROPIO
+-----------------
+- Netlify / Cloudflare / GitHub Pages: añadir el dominio en el panel y crear el registro
+  DNS que indiquen (CNAME). El certificado https lo ponen ellos.
+- VPS: registro A apuntando a la IP del servidor; Caddy saca el certificado solo.
+
+
+5. DEPENDENCIAS EXTERNAS (el juego las necesita en tiempo de ejecución)
+-----------------------------------------------------------------------
+  cdn.jsdelivr.net          MediaPipe tasks-vision 0.10.14 (JS + WASM), PeerJS 1.5.4, qrcode-generator
+  storage.googleapis.com    modelos .task de pose y manos (varios MB, primera carga)
+  0.peerjs.com (PeerJS)     servidor público de emparejamiento PC ↔ móvil
+
+Si cualquiera de ellos cae o lo bloquea una red (colegios, empresas), el juego no carga la IA
+o no empareja el móvil. Para un uso comercial conviene alojarlos uno mismo:
+  - Descargar los .task y la carpeta wasm de MediaPipe, ponerlos en /vendor/ y cambiar las URLs
+    de js/config.js (TASKS_URL, WASM_URL, HAND_MODEL_URL, MODEL_URLS).
+  - Descargar peerjs.min.js y qrcode.js a /vendor/ y cambiar PEERJS_URL y QR_URL en
+    js/input/phone.js.
+  - Emparejamiento propio: servidor "peerjs-server" (npm) y pasar host/port/path al
+    new Peer(...) en js/input/phone.js y js/input/phone-sender.js.
+  - Redes con NAT estricto (4G, Wi-Fi de invitados): hace falta un servidor TURN (coturn o un
+    servicio de pago) y añadirlo en la config de PeerJS. Sin TURN, a veces el móvil no conecta.
+
+Si se fuerza una cabecera Content-Security-Policy, debe permitir esos dominios (script-src,
+connect-src, worker-src, wasm-unsafe-eval). Si se pone Permissions-Policy, incluir camera=(self).
+
+
+6. USO EN CADA DISPOSITIVO
+--------------------------
+PC / portátil
+  - Abrir la URL en Chrome o Edge (recomendado), aceptar el permiso de cámara.
+  - Safari y Firefox funcionan, pero el rendimiento de la IA suele ser peor.
+
+TV
+  - Las teles casi nunca tienen cámara y sus navegadores son lentos. Opciones fiables:
+    a) PC o mini-PC conectado por HDMI a la TV (lo más estable).
+    b) TV como pantalla + móvil como cámara: abrir el juego en el PC/TV, pulsar
+       «📱 Móvil como cámara» y escanear el QR con el móvil.
+    c) Enviar la pestaña del PC a un Chromecast (añade algo de retraso).
+
+Móvil como cámara
+  - El móvil y el PC deben poder verse por red (misma Wi-Fi lo ideal).
+  - Móvil apoyado en horizontal, a 2–3 m, enfocando a los jugadores.
+  - Sólo funciona con la versión publicada en https, nunca con localhost.
+
+
+7. LISTA DE COMPROBACIÓN TRAS PUBLICAR
+--------------------------------------
+[ ] La URL abre con https y candado.
+[ ] Carga el menú; consola del navegador sin errores 404.
+[ ] Pide permiso de cámara y aparece el esqueleto sobre el vídeo.
+[ ] Un juego completo de 1 jugador y otro de 2 jugadores.
+[ ] Modo prueba (ratón/teclado) funciona sin cámara.
+[ ] «Móvil como cámara»: se ve el QR, el móvil conecta y envía vídeo.
+[ ] Probar desde una red distinta (datos 4G del móvil) para detectar problemas de TURN.
+[ ] Probar en un portátil modesto: si va lento, usar el modelo «lite».
+
+
+8. PROBLEMAS FRECUENTES
+-----------------------
+"Abre el juego desde http://localhost o https://"
+    → Se está sirviendo por http sin cifrar. Activar https.
+Pantalla en blanco / error de módulos
+    → Se abrió como file:// o el hosting sirve .js con MIME incorrecto.
+La IA no carga
+    → Red que bloquea jsdelivr o googleapis. Alojar las dependencias (punto 5).
+El móvil no conecta
+    → Redes distintas o NAT estricto: misma Wi-Fi, o añadir servidor TURN.
+Va a tirones
+    → Cerrar pestañas, usar Chrome, bajar a modelo lite, buena iluminación.
+
+
+9. ACTUALIZAR
+-------------
+- Netlify Drop: volver a arrastrar la carpeta.
+- GitHub / Cloudflare Pages: git push → se publica solo.
+- VPS: repetir el rsync del punto 3D.
+Si los jugadores ven la versión vieja: recarga forzada (Ctrl+Shift+R) o bajar el max-age.

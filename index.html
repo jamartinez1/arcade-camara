@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade Cámara · 2 Jugadores</title>
+<!--
+  ==========================================================================
+  ARCADE CÁMARA — 30 minijuegos · 📱 móvil como cámara (QR + WebRTC) para 2 jugadores con la webcam
+  --------------------------------------------------------------------------
+  Música:      🎵 Ritmo Neón (música sintetizada en el navegador, 112 BPM)
+  Acción:      ⚽ Pelotas Locas · 🗡️ Corta Frutas · 🎈 Revienta Globos · 🏓 Pong de manos · 🥊 Dianas
+               🔫 Galería de tiro · 🐹 Topos · 🥊 Boxeo · 🚀 Escuadrón Estelar (manos = cañones, juntarlas = granada)
+  Peques:      🫧 Burbujas · ✈️ Avioncito · 🎨 Pintar en el aire · 🎣 Pesca · 🕹️ Máquina de garra
+  Dedos:       Hand Landmarker (hasta 4 manos) emparejado con las muñecas del pose → pinza 🤏 y puño ✊
+               para coger/soltar (pelotas, canasta, bolos, dardos, minigolf, pesca, garra).
+  Identidad:   continuidad (posición prevista + velocidad) + tamaño de hombros + lado de la pantalla.
+  Rendimiento: Auto/Alto/Medio/Bajo (resolución de la IA, frecuencia de dedos, brillos).
+  Cooperativo: 🏰 Defended el castillo · 🎨 Pintar en el aire
+  Cuerpo:      🏃 Carrera en el sitio · 🧍 Copia la pose · 🦘 Salta o agáchate · 🦩 Flamenco · 🗣️ Simón dice
+               🧗 Escalada · ⛷️ Esquí · 🪢 Comba · 🏊 Natación
+  Por turnos:  🎳 Bolos · 🏀 Tiros a canasta · ⚽ Penaltis · 🎯 Dardos · ⛳ Minigolf
+  (teclas 1–9 para los nueve primeros; todos en el selector «Juego»)
+  Modo peque (por jugador, teclas K/L): manos más grandes, objetos más lentos en su
+  mitad y sin penalizaciones. Los objetivos aparecen dentro del alcance de cada jugador.
+
+  Técnica:
+  - MediaPipe Tasks Vision · PoseLandmarker (Lite por defecto, Full opcional),
+    numPoses: 2, runningMode: VIDEO, cargado desde CDN.
+  - Cámara a 1280x720 (campo de visión completo) reducida a 640 px de ancho
+    antes de la IA. Inferencia ≤30 FPS desacoplada del render (60 FPS).
+  - Filtro One Euro por landmark + lerp adaptativo → manos sin temblor.
+  - Identidad de jugadores POR LADO DE LA PANTALLA: J1 = mitad izquierda,
+    J2 = mitad derecha, con franja central de histéresis. Si se pierde a un
+    jugador, el otro nunca hereda su identidad.
+  - Modo prueba: ratón (J1) + teclado (J2), sin cámara.
+
+  Cómo abrirlo (la cámara exige localhost o https):
+    python3 -m http.server 8000   →   http://localhost:8000
+  Código:      js/main.js (módulos ES nativos, sin compilación) · estilos en css/ · ver README.md
+  ==========================================================================
+-->
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/toolbar.css">
+<link rel="stylesheet" href="css/overlays.css">
+<link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/phone.css">
+</head>
+<body>
+<div id="app">
+  <div id="toolbar">
+    <h1><span class="a">ARCADE</span> <span class="b">CÁMARA</span></h1>
+    <label class="opt">Juego <select id="selGame"></select></label>
+    <button id="btnRestart" title="Reiniciar la ronda">↻ Reiniciar<kbd>R</kbd></button>
+    <button id="btnCalib" title="Volver a detectar a los jugadores">◎ Calibrar<kbd>C</kbd></button>
+    <span class="tb-sep"></span>
+    <button id="btnTest" title="Jugar con ratón y teclado">🖱 Modo prueba<kbd>T</kbd></button>
+    <button id="btnVideo" class="on" title="Vídeo de la cámara: auto (según el juego: de fondo, franja o monitor) · mini · oculto">🎥 Vídeo<kbd>V</kbd></button>
+    <button id="btnSound" class="on" title="Activar/desactivar sonido">🔊 Sonido<kbd>M</kbd></button>
+    <button id="btnKid0" title="Modo peque para el Jugador 1: manos más grandes, objetos más lentos en su lado y nunca pierde puntos">🧒 Peque J1<kbd>K</kbd></button>
+    <button id="btnKid1" title="Modo peque para el Jugador 2: manos más grandes, objetos más lentos en su lado y nunca pierde puntos">🧒 Peque J2<kbd>L</kbd></button>
+    <span id="camWrap" class="opt-group" hidden>
+      <label class="opt" title="Elegir qué cámara usar">Cámara <select id="camSelect"></select></label>
+      <button id="btnSwitchCam" title="Pasar a la siguiente cámara">🔄 Cambiar cámara<kbd>X</kbd></button>
+    </span>
+    <button id="btnAutoStopTb" class="on" hidden title="Parar el modo automático">⏹ Parar auto<kbd>Esc</kbd></button>
+    <button id="btnPhone" title="Usar la cámara de un móvil: escanea un código QR y el móvil envía su vídeo al juego">📱 Móvil como cámara<kbd>P</kbd></button>
+    <details class="tb-menu" id="tbSettings">
+      <summary title="Alcance, suavizado, modelo y rendimiento">⚙ Ajustes</summary>
+      <div class="tb-pop">
+        <label class="opt" title="En modo 1 jugador la persona usa toda la pantalla y se guarda su récord">Jugadores
+          <select id="selPlayers"><option value="2">👥 2 jugadores</option><option value="1">🙋 1 jugador</option></select></label>
+        <label class="opt" title="Duración de cada juego con tiempo (los de turnos acaban al terminar los tiros)">Duración
+          <select id="selRoundSecs2"><option value="60">1 min</option><option value="90">1:30 min</option><option value="120">2 min</option><option value="180">3 min</option></select></label>
+        <label class="opt" title="Amplía el movimiento de los brazos: permite alejarse de la cámara y seguir llegando a todo el campo">Alcance
+          <select id="selReach">
+            <option value="auto">Auto</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+          </select></label>
+        <label class="opt" title="Filtro anti-temblor (One Euro). Más alto = más estable pero algo más de retardo">Suavizado
+          <select id="selSmooth">
+            <option value="bajo">Bajo</option><option value="medio">Medio</option><option value="alto">Alto</option>
+          </select></label>
+        <label class="opt" title="Full es más preciso y tiembla menos, pero usa más GPU">Modelo de IA
+          <select id="selModel">
+            <option value="lite">Lite (rápido)</option><option value="full">Full (más estable)</option>
+          </select></label>
+        <label class="opt" title="4:3 usa el sensor completo en muchas cámaras: se ve más ALTO (cabe el cuerpo entero estando más cerca). Si tu cámara recorta los lados en 4:3, vuelve a 16:9">Encuadre
+      <select id="selFrame">
+        <option value="16:9">16:9 (ancho)</option><option value="4:3">4:3 (más alto)</option>
+      </select></label>
+    <label class="opt" title="Auto baja la calidad sola si el equipo no llega a 60 fps. Bajo desactiva la detección de dedos">Rendimiento
+          <select id="selPerf">
+            <option value="auto">Auto</option><option value="alto">Alto</option><option value="medio">Medio</option><option value="bajo">Bajo</option>
+          </select></label>
+        <p class="hint">Alcance Auto amplía los brazos para llegar a todo el campo. Rendimiento Auto baja la calidad si no se llega a 60 fps.</p>
+      </div>
+    </details>
+    <div id="status" class="busy">Iniciando…</div>
+  </div>
+
+  <div id="stage">
+    <div id="game">
+      <canvas id="canvas"></canvas>
+
+      <!-- Móvil como cámara (QR) -->
+      <div id="phoneOverlay" class="overlay" hidden>
+        <div class="card">
+          <h2>📱 Usa un móvil como cámara</h2>
+          <p>Escanea este código con la cámara del móvil (o abre la dirección) y pulsa <b>Activar cámara</b>. El vídeo llegará aquí por Wi-Fi.</p>
+          <p id="phoneWarn" class="err-msg" hidden>Estás en <b>localhost</b>: el móvil no podrá abrir esta dirección. Publica el juego (GitHub Pages u otro https) para usar esta función.</p>
+          <div class="row" style="align-items:center;gap:24px">
+            <canvas id="phoneQR" width="236" height="236"></canvas>
+            <div style="text-align:left;max-width:300px">
+              <div style="color:var(--muted);font-size:12px">Código</div>
+              <div class="phone-code" id="phoneCode">······</div>
+              <div class="phone-url" id="phoneUrl" style="margin-top:8px"></div>
+              <p id="phoneStatus" style="margin-top:12px">Preparando…</p>
+              <p style="font-size:12px;margin-top:8px">Consejo: móvil <b>en horizontal</b>, apoyado a ~1 m del suelo, a 2–3 m de los jugadores y enchufado.</p>
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnPhoneClose" class="big">Cerrar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fin de ronda -->
+      <div id="over" class="overlay" hidden>
+        <div class="card">
+          <h2 id="overTitle">¡Fin de la ronda!</h2>
+          <div class="scores">
+            <div><span id="ovName1" style="color:var(--p1)">Jugador 1</span><div class="n" id="ovS1" style="color:var(--p1)">0</div><small id="ovD1"></small></div>
+            <div id="ovBox2"><span style="color:var(--p2)">Jugador 2</span><div class="n" id="ovS2" style="color:var(--p2)">0</div><small id="ovD2"></small></div>
+          </div>
+          <div id="overAuto" class="over-auto" hidden>
+            <p id="overAutoTxt"></p>
+            <div class="row" style="margin-top:6px">
+              <button id="btnAutoNext" class="big primary">⏭ Siguiente ya<kbd>N</kbd></button>
+              <button id="btnAutoStop" class="big">⏹ Parar automático<kbd>Esc</kbd></button>
+            </div>
+          </div>
+          <div class="row" id="overRow">
+            <button id="btnAgain" class="big primary">↻ Jugar de nuevo</button>
+            <button id="btnOverMenu" class="big">🎮 Otro juego</button>
+            <button id="btnOverCalib" class="big">◎ Calibrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menú principal: cubre todo el escenario (no sólo el 16:9 del canvas) -->
+    <div id="menu" class="overlay home">
+      <aside class="home-side">
+        <div class="brand">
+          <h2><span class="a">ARCADE</span> <span class="b">CÁMARA</span></h2>
+          <p>35 minijuegos para 1 o 2 jugadores con la webcam</p>
+        </div>
+        <div class="seg" id="segPlayers" title="Cuántas personas juegan">
+          <button data-n="2">👥 2 jugadores</button><button data-n="1">🙋 1 jugador</button>
+        </div>
+        <div class="home-players" id="homePlayers">
+          <div class="p1"><b>Jugador 1</b>se pone en la mitad <b style="display:inline">izquierda</b></div>
+          <div class="p2"><b>Jugador 2</b>se pone en la mitad <b style="display:inline">derecha</b></div>
+        </div>
+        <div class="home-pick" id="homePick">
+          <div class="hp-head">
+            <div class="hp-emoji" id="hpEmoji"></div>
+            <div><div class="hp-name" id="hpName"></div><div class="hp-kbd" id="hpKbd"></div></div>
+          </div>
+          <div class="tags" id="hpTags"></div>
+          <p class="hp-desc" id="hpDesc"></p>
+        </div>
+        <p id="menuError" class="err-msg" hidden style="margin:0;font-size:13px"></p>
+        <div class="home-actions">
+          <button id="btnStartCam" class="big primary">🎥 Jugar con cámara<small>Recomendado · se detecta a los jugadores</small></button>
+          <button id="btnStartTest" class="big">🖱 Modo prueba<small>J1 ratón · J2 flechas/WASD · sin cámara</small></button>
+          <button id="btnMenuPhone" class="big">📱 Usar un móvil como cámara<small>Escanea un QR y el móvil envía su vídeo</small></button>
+        </div>
+        <div class="home-kids" title="Manos más grandes, objetos más lentos en su lado y nunca pierde puntos">
+          <span>🧒 Modo peque</span>
+          <button id="btnKidM0" class="p1">Jugador 1<kbd>K</kbd></button>
+          <button id="btnKidM1" class="p2">Jugador 2<kbd>L</kbd></button>
+        </div>
+        <details class="home-auto" id="homeAuto">
+          <summary>🔁 Modo automático <small>pasa por los juegos solo, sin tocar nada</small></summary>
+          <div class="auto-opts">
+            <label class="opt">Tiempo total <select id="selAutoTotal">
+              <option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option><option value="0">Sin límite</option></select></label>
+            <label class="opt">Cada juego <select id="selRoundSecs">
+              <option value="60">1 min</option><option value="90">1:30 min</option><option value="120">2 min</option><option value="180">3 min</option></select></label>
+            <label class="opt">Orden <select id="selAutoOrder"><option value="seq">En orden</option><option value="shuffle">Aleatorio</option></select></label>
+            <label class="opt">Pausa entre juegos <select id="selAutoGap"><option value="5">5 s</option><option value="8">8 s</option><option value="15">15 s</option><option value="30">30 s</option></select></label>
+          </div>
+          <div class="auto-head"><span id="autoCount"></span>
+            <button id="btnAutoAll">Todos</button><button id="btnAutoFilter" title="Sólo los juegos de la categoría elegida a la derecha">Filtro actual</button><button id="btnAutoNoTurn" title="Los juegos por turnos son más lentos para dejar en automático">Sin «por turnos»</button></div>
+          <div class="auto-games" id="autoGames"></div>
+          <button id="btnStartAuto" class="big primary">🔁 Empezar automático<small>con cámara · se pausa si no hay nadie · Esc para parar</small></button>
+          <button id="btnStartAutoTest">…o en modo prueba (ratón/teclado)</button>
+        </details>
+        <details class="home-tips">
+          <summary>Consejos y controles</summary>
+          <p>Modo prueba: J1 = ratón (mantén el clic para usar las dos manos) · J2 = flechas/WASD (Espacio = dos manos).
+             Teclas 1–9 eligen los nueve primeros juegos.<br>
+             Buena luz, cámara a ~1 m del suelo y a 2–3 m de los jugadores. Con <b>Alcance: Auto</b> (⚙ Ajustes) los brazos se amplían.
+             En Mac, desactiva <b>Encuadre centrado</b> (Centro de control → Efectos de vídeo).</p>
+        </details>
+      </aside>
+      <section class="home-main">
+        <div class="home-filters" id="gameFilters"></div>
+        <div class="games" id="gameCards"></div>
+      </section>
+    </div>
+  </div>
+  <video id="cam" playsinline muted></video>
+</div>
+<!-- Página que ve el MÓVIL cuando escanea el QR (misma URL + #cam=CÓDIGO) -->
+<div id="sender" hidden>
+  <h2>📱 Cámara para Arcade Cámara</h2>
+  <p>Código del juego: <b id="sCode" class="phone-code" style="font-size:20px"></b></p>
+  <div id="sRotate" hidden>🔄 Gira el móvil en horizontal antes de activar la cámara</div>
+  <button id="sStart" class="big primary">🎥 Activar cámara</button>
+  <video id="sVideo" playsinline muted autoplay></video>
+  <div id="sStatus">Pulsa «Activar cámara» y acepta el permiso.</div>
+  <div class="row"><button id="sFlip">🔁 Cámara frontal / trasera</button>
+    <label class="opt">Lente <select id="sCam" style="max-width:240px"><option value="">(automática)</option></select></label></div>
+  <p id="sLensHint" style="font-size:12px"></p>
+  <p>Coloca el móvil apoyado y quieto, enfocando a los jugadores de cuerpo entero. Mantén esta página abierta y la pantalla encendida.</p>
+  <div></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# No se publica
+_wip/
+legacy/
+.claude/
+*.glb
+.DS_Store
